@@ -1,10 +1,11 @@
 extends CanvasLayer
-## Hauptmenue: Auftrag, API-Schluessel, Modellwahl, Start, Demo.
+## Hauptmenue: Levelwahl, Auftrag, API-Schluessel, Modellwahl, Start, Demo.
 
 signal start_requested(api_key: String, model: String, remember: bool)
 signal demo_requested
 signal models_requested(api_key: String)
 signal quit_requested
+signal level_changed(index: int)
 
 const UI = preload("res://scripts/ui/ui_theme.gd")
 
@@ -17,6 +18,12 @@ var _models_btn: Button
 var _models_popup: PopupMenu
 var _models: Array = []
 var _start_btn: Button
+var _level_row: HBoxContainer
+var _levels: Array = []
+var _current_level := 0
+var _mission_header: Label
+var _mission_title: Label
+var _mission_task: Label
 
 
 func _ready() -> void:
@@ -71,7 +78,7 @@ func _build() -> void:
 	root.add_child(margin)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 9)
+	vbox.add_theme_constant_override("separation", 7)
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(vbox)
 
@@ -87,27 +94,35 @@ func _build() -> void:
 	title.add_theme_font_size_override("normal_font_size", 68)
 	title.add_theme_font_size_override("bold_font_size", 68)
 	title.text = "[b]LAGER[/b][color=#ffb02e][b]BOT[/b][/color]"
-	title.custom_minimum_size = Vector2(0, 86)
+	title.custom_minimum_size = Vector2(0, 74)
 	vbox.add_child(title)
 
 	var subtitle := UI.make_label("KI steuert einen Lagerroboter in einer echten 3D-Physikwelt.", 16, UI.MUTED)
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(subtitle)
 
+	# Levelwahl
+	_level_row = HBoxContainer.new()
+	_level_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(_level_row)
+
 	# Auftragskarte
 	var card := PanelContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_theme_stylebox_override("panel", UI.panel_box(Color(0.063, 0.094, 0.133, 0.9), 14, Color(1.0, 0.69, 0.18, 0.28), 1, 16))
+	card.add_theme_stylebox_override("panel", UI.panel_box(Color(0.063, 0.094, 0.133, 0.9), 14, Color(1.0, 0.69, 0.18, 0.28), 1, 14))
 	vbox.add_child(card)
 	var card_vb := VBoxContainer.new()
-	card_vb.add_theme_constant_override("separation", 5)
+	card_vb.add_theme_constant_override("separation", 4)
 	card_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(card_vb)
-	card_vb.add_child(UI.make_label("AUFTRAG 01  ·  NACHTLIEFERUNG", 12, UI.ACCENT))
-	card_vb.add_child(UI.make_label("Paket ins Ziel bringen", 21, UI.TEXT))
-	var task_text := UI.make_label("Bringe Paket P-1042 von der Warenannahme in die Zielzone „Ladestelle 2“. Die KI plant selbst und steuert Antrieb, Arm und Greifer. Du schaust als Zuschauer zu.", 14, Color("bfcbd8"))
-	task_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	card_vb.add_child(task_text)
+	_mission_header = UI.make_label("AUFTRAG", 12, UI.ACCENT)
+	card_vb.add_child(_mission_header)
+	_mission_title = UI.make_label("", 21, UI.TEXT)
+	card_vb.add_child(_mission_title)
+	_mission_task = UI.make_label("", 14, Color("bfcbd8"))
+	_mission_task.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mission_task.custom_minimum_size = Vector2(530, 0)
+	card_vb.add_child(_mission_task)
 
 	vbox.add_child(UI.make_label("KI-VERBINDUNG  ·  GROQ", 12, UI.MUTED))
 
@@ -182,7 +197,7 @@ func _build() -> void:
 	quit_btn.pressed.connect(func(): quit_requested.emit())
 	vbox.add_child(quit_btn)
 
-	var version := UI.make_label("v0.1  ·  Godot 4.8  ·  Groq API", 12, Color(0.62, 0.7, 0.79, 0.7))
+	var version := UI.make_label("v0.2  ·  Godot 4.8  ·  Groq API", 12, Color(0.62, 0.7, 0.79, 0.7))
 	version.anchor_left = 1.0
 	version.anchor_right = 1.0
 	version.anchor_top = 1.0
@@ -198,6 +213,41 @@ func _build() -> void:
 	_models_popup.add_theme_font_size_override("font_size", 14)
 	_models_popup.id_pressed.connect(_on_model_picked)
 	add_child(_models_popup)
+
+
+func set_levels(levels: Array, current: int) -> void:
+	_levels = levels
+	_current_level = current
+	_rebuild_level_buttons()
+
+
+func set_current_level(index: int) -> void:
+	_current_level = index
+	_rebuild_level_buttons()
+
+
+func _rebuild_level_buttons() -> void:
+	if _level_row == null:
+		return
+	for c in _level_row.get_children():
+		c.queue_free()
+	for i in _levels.size():
+		var meta: Dictionary = _levels[i]
+		var active := i == _current_level
+		var btn := UI.make_button("Level %d  ·  %s" % [i + 1, str(meta.get("title", ""))], active, 40, 13)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.tooltip_text = str(meta.get("mission_title", ""))
+		var idx := i
+		btn.pressed.connect(func(): level_changed.emit(idx))
+		_level_row.add_child(btn)
+
+
+func set_mission(meta: Dictionary) -> void:
+	if _mission_header == null:
+		return
+	_mission_header.text = str(meta.get("mission_header", "AUFTRAG"))
+	_mission_title.text = str(meta.get("mission_title", ""))
+	_mission_task.text = str(meta.get("mission_text", ""))
 
 
 func _on_start_pressed() -> void:

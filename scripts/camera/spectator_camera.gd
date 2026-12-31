@@ -18,6 +18,24 @@ var _free_yaw := -2.2
 var _free_pitch := -0.22
 
 var _cin_time := 0.0
+var _cin_center := Vector3(5.5, 4.1, 10.9)
+var _cin_look := Vector3(-5.5, 1.3, -3.6)
+var _cin_swing := 1.0
+var _bounds := {"min_x": -21.2, "max_x": 21.2, "min_z": -13.2, "max_z": 13.2, "min_y": 0.35, "max_y": 8.55}
+
+
+func set_cinematic(params: Dictionary) -> void:
+	if params.has("center"):
+		_cin_center = params["center"]
+	if params.has("look"):
+		_cin_look = params["look"]
+	_cin_swing = float(params.get("swing", 1.0))
+
+
+func set_bounds(params: Dictionary) -> void:
+	for k in _bounds.keys():
+		if params.has(k):
+			_bounds[k] = float(params[k])
 
 
 func _ready() -> void:
@@ -110,13 +128,13 @@ func _process(delta: float) -> void:
 					if Input.is_key_pressed(KEY_SHIFT):
 						speed = 14.0
 					_free_pos += dir.normalized() * speed * delta
-				_free_pos.x = clampf(_free_pos.x, -21.2, 21.2)
-				_free_pos.y = clampf(_free_pos.y, 0.35, 8.55)
-				_free_pos.z = clampf(_free_pos.z, -13.2, 13.2)
+				_free_pos.x = clampf(_free_pos.x, _bounds["min_x"], _bounds["max_x"])
+				_free_pos.y = clampf(_free_pos.y, _bounds["min_y"], _bounds["max_y"])
+				_free_pos.z = clampf(_free_pos.z, _bounds["min_z"], _bounds["max_z"])
 			global_position = _free_pos
 		Mode.CINEMATIC:
 			_cin_time += delta
 			var s := sin(_cin_time * 0.055)
 			var s2 := sin(_cin_time * 0.04 + 1.0)
-			global_position = Vector3(5.5 + s * 1.0, 4.1 + s2 * 0.3, 10.9)
-			look_at(Vector3(-5.5 + s * 1.2, 1.3, -3.6), Vector3.UP)
+			global_position = _cin_center + Vector3(s * _cin_swing, s2 * 0.3, 0.0)
+			look_at(_cin_look + Vector3(s * _cin_swing * 1.2, 0.0, 0.0), Vector3.UP)

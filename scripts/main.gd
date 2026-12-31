@@ -1,8 +1,11 @@
 extends Node
-## Einstiegspunkt: baut Welt, Kamera, Sitzung und Oberflaeche und wechselt
-## zwischen Hauptmenue, laufender Mission und Ergebnis.
+## Einstiegspunkt: laedt das gewaehlte Level (Szenario), baut Kamera, Sitzung
+## und Oberflaeche und wechselt zwischen Hauptmenue, laufender Mission und Ergebnis.
 
-const Warehouse = preload("res://scripts/world/warehouse.gd")
+const LEVEL_SCRIPTS := [
+	preload("res://scripts/scenarios/level_warehouse_b.gd"),
+	preload("res://scripts/scenarios/level_truck_yard.gd"),
+]
 const SpectatorCamera = preload("res://scripts/camera/spectator_camera.gd")
 const Menu = preload("res://scripts/ui/menu.gd")
 const Hud = preload("res://scripts/ui/hud.gd")
@@ -21,6 +24,8 @@ var session
 var _model_client
 
 var state: int = AppState.MENU
+var level_index := 0
+var _level_metas: Array = []
 var paused := false
 var api_base := GroqClient.DEFAULT_BASE_URL
 var _last_mode := ""
@@ -36,19 +41,17 @@ func _ready() -> void:
 	if env_base != "":
 		api_base = env_base
 
-	world = Warehouse.new()
-	world.name = "Warehouse"
-	add_child(world)
+	for sc in LEVEL_SCRIPTS:
+		_level_metas.append(sc.LEVEL_META)
+	level_index = clampi(int(str(_auto.get("level", "1")).to_int()) - 1, 0, LEVEL_SCRIPTS.size() - 1)
 
 	cam = SpectatorCamera.new()
 	cam.name = "SpectatorCamera"
 	add_child(cam)
-	cam.setup(world.robot)
 
 	session = SessionScript.new()
 	session.name = "Session"
 	add_child(session)
-	session.configure(world.robot, world)
 
 	hud = Hud.new()
 	hud.name = "Hud"
@@ -58,6 +61,10 @@ func _ready() -> void:
 	menu = Menu.new()
 	menu.name = "Menu"
 	add_child(menu)
+	menu.set_levels(_level_metas, level_index)
+	menu.level_changed.connect(_on_level_changed)
+
+	_load_level(level_index)
 
 	menu.start_requested.connect(_on_start_requested)
 	menu.demo_requested.connect(_on_demo_requested)
@@ -84,6 +91,33 @@ func _ready() -> void:
 		call_deferred("_auto_shots", str(_auto["shots"]))
 
 
+func _load_level(index: int) -> void:
+	level_index = clampi(index, 0, LEVEL_SCRIPTS.size() - 1)
+	if world != null:
+		world.queue_free()
+		world = null
+	var script = LEVEL_SCRIPTS[level_index]
+	world = script.new()
+	world.name = "Level"
+	add_child(world)
+	session.configure(world.robot, world)
+	cam.setup(world.robot)
+	cam.set_cinematic(world.camera_cin)
+	cam.set_bounds(world.camera_bounds)
+	cam.set_mode(SpectatorCamera.Mode.CINEMATIC)
+	hud.set_mission(str(world.meta().get("mission_header", "")), str(world.meta().get("mission_title", "")), str(world.meta().get("mission_text", "")))
+	menu.set_mission(world.meta())
+	menu.set_current_level(level_index)
+
+
+func _on_level_changed(index: int) -> void:
+	if state != AppState.MENU or index == level_index:
+		return
+	session.reset_scenario()
+	_load_level(index)
+	_show_menu()
+
+
 func _parse_args() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--demo":
@@ -100,6 +134,8 @@ func _parse_args() -> void:
 			_auto["api_key"] = arg.split("=", true, 1)[1]
 		elif arg.begins_with("--model="):
 			_auto["model"] = arg.split("=", true, 1)[1]
+		elif arg.begins_with("--level="):
+			_auto["level"] = arg.split("=", true, 1)[1]
 
 
 # ---------------------------------------------------------------------------
@@ -315,14 +351,13 @@ func _auto_shots(dir: String) -> void:
 	_on_demo_requested()
 	await _wait_real(2.0)
 	await _save_shot(dir + "/02_start.png")
-	await _wait_until(func(): return session.robot.is_carrying(), 240.0)
+	await _wait_until(func(): return world.shot_check("pick"), 240.0)
 	await _wait_real(0.8)
 	await _save_shot(dir + "/03_pick.png")
-	await _wait_until(func(): return session.robot.global_position.x > 1.0, 240.0)
-	await _save_shot(dir + "/04_drive.png")
-	await _wait_until(func(): return session.robot.global_position.z < -2.0, 240.0)
-	await _save_shot(dir + "/05_goal.png")
+	await _wait_until(func(): return world.shot_check("near_goal"), 240.0)
+	await _wait_real(0.3)
+	await _save_shot(dir + "/04_goal.png")
 	await _wait_until(func(): return session.finished, 240.0)
 	await _wait_real(1.5)
-	await _save_shot(dir + "/06_end.png")
+	await _save_shot(dir + "/05_end.png")
 	get_tree().quit(0)
