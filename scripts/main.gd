@@ -5,6 +5,9 @@ extends Node
 const LEVEL_SCRIPTS := [
 	preload("res://scripts/scenarios/level_warehouse_b.gd"),
 	preload("res://scripts/scenarios/level_truck_yard.gd"),
+	preload("res://scripts/scenarios/level_cold_store.gd"),
+	preload("res://scripts/scenarios/level_night_blackout.gd"),
+	preload("res://scripts/scenarios/level_wrong_ramp.gd"),
 ]
 const SpectatorCamera = preload("res://scripts/camera/spectator_camera.gd")
 const Menu = preload("res://scripts/ui/menu.gd")
@@ -37,6 +40,7 @@ var _auto: Dictionary = {}
 
 func _ready() -> void:
 	_parse_args()
+	_startup_log()
 	var env_base := OS.get_environment("LAGERBOT_API_BASE").strip_edges()
 	if env_base != "":
 		api_base = env_base
@@ -64,7 +68,12 @@ func _ready() -> void:
 	menu.set_levels(_level_metas, level_index)
 	menu.level_changed.connect(_on_level_changed)
 
-	_load_level(level_index)
+	# Menü sofort anzeigen und die 3D-Welt erst im nächsten Frame bauen.
+	# So erscheint das Menü auch auf schwachen PCs schnell und der Start ist robust.
+	var start_meta: Dictionary = _level_metas[level_index]
+	hud.set_mission(str(start_meta.get("mission_header", "")), str(start_meta.get("mission_title", "")), str(start_meta.get("mission_text", "")))
+	menu.set_mission(start_meta)
+	menu.set_current_level(level_index)
 
 	menu.start_requested.connect(_on_start_requested)
 	menu.demo_requested.connect(_on_demo_requested)
@@ -82,6 +91,7 @@ func _ready() -> void:
 
 	_load_settings()
 	_show_menu()
+	call_deferred("_load_level_deferred")
 
 	if _auto.has("demo") or _auto.has("selftest"):
 		call_deferred("_auto_start_demo")
@@ -89,6 +99,25 @@ func _ready() -> void:
 		call_deferred("_auto_start_llm_selftest")
 	elif _auto.has("shots"):
 		call_deferred("_auto_shots", str(_auto["shots"]))
+
+
+func _startup_log() -> void:
+	var method := "?"
+	var driver := "?"
+	if RenderingServer.has_method("get_current_rendering_method"):
+		method = str(RenderingServer.call("get_current_rendering_method"))
+	if RenderingServer.has_method("get_current_rendering_driver_name"):
+		driver = str(RenderingServer.call("get_current_rendering_driver_name"))
+	print("[LagerBot] Start: Godot %s | %s | Methode: %s | Treiber: %s | GPU: %s (%s) | Bildschirm: %s" % [
+		str(Engine.get_version_info().get("string", "?")), OS.get_name(), method, driver,
+		str(RenderingServer.get_video_adapter_name()), str(RenderingServer.get_video_adapter_vendor()),
+		str(DisplayServer.screen_get_size()),
+	])
+
+
+func _load_level_deferred() -> void:
+	if world == null:
+		_load_level(level_index)
 
 
 func _load_level(index: int) -> void:
@@ -194,6 +223,8 @@ func _enter_game(mode_label: String) -> void:
 
 
 func _on_start_requested(api_key: String, model: String, remember: bool) -> void:
+	if world == null:
+		_load_level(level_index)
 	var key := api_key.strip_edges()
 	var m := model.strip_edges()
 	_remember = remember
@@ -212,6 +243,8 @@ func _on_start_requested(api_key: String, model: String, remember: bool) -> void
 
 
 func _on_demo_requested() -> void:
+	if world == null:
+		_load_level(level_index)
 	_last_mode = "demo"
 	_enter_game("DEMO OHNE KI")
 	session.start_demo()

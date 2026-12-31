@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GODOT_VERSION: 4.8-stable
-      RELEASE_TAG: v0.2.0
+      RELEASE_TAG: v0.3.0
     steps:
       - name: Quellcode holen
         uses: actions/checkout@v4
@@ -40,7 +40,7 @@ jobs:
           VER="$(cat templates/version.txt)"
           DEST="$HOME/.local/share/godot/export_templates/$VER"
           mkdir -p "$DEST"
-          cp templates/* "$DEST/"
+          cp templates/* "$DEST"
           ls -la "$DEST"
 
       - name: Projekt importieren und Windows-EXE exportieren
@@ -59,6 +59,6 @@ jobs:
         run: |
           set -euo pipefail
           gh release view "$RELEASE_TAG" >/dev/null 2>&1 || \
-            gh release create "$RELEASE_TAG" --title "LagerBot v0.2.0 – Windows (64-bit)" \
-              --notes "Zwei Level in einem allgemeinen Szenario-System: **Lagerhalle B** (Paket zur Ladestelle bringen) und **Hof & Halle** (Paket aus dem Laster holen, Hallentor öffnen, durch die Halle zum Ablageweg – mit zwei Mitarbeitern und einer montierten Waffe, über deren Einsatz die KI selbst entscheidet). **LagerBot.exe** herunterladen und per Doppelklick starten – kein Godot nötig. Neuer Inhalt kommt als Update in dieselbe Datei."
+            gh release create "$RELEASE_TAG" --title "LagerBot v0.3.0 – Windows (64-bit)" \
+              --notes "Fünf Level in einem allgemeinen Szenario-System: **Lagerhalle B** (Paket zur Ladestelle bringen), **Hof & Halle** (Laster, Rolltor, zwei Mitarbeiter und eine montierte Waffe – die KI entscheidet selbst), **Das Kühlhaus** (Kühlkette läuft ab: vereiste Tür öffnen, schwere Palette schieben, schlafenden Staplerfahrer wecken), **Stromausfall bei Nacht** (dunkle Halle, ein Dieb nimmt das Paket – sprechen, Notruf, Weg blockieren oder schnell sein) und **Die falsche Rampe** (zwei LKW, zwei Fahrer, widersprüchliche Aussagen – Etikett scannen, Leitstelle fragen oder raten). **LagerBot.exe** herunterladen und per Doppelklick starten – kein Godot nötig. Neuer Inhalt kommt als Update in dieselbe Datei."
           gh release upload "$RELEASE_TAG" build/LagerBot.exe --clobber
