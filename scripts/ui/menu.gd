@@ -197,7 +197,7 @@ func _build() -> void:
 	quit_btn.pressed.connect(func(): quit_requested.emit())
 	vbox.add_child(quit_btn)
 
-	var version := UI.make_label("v0.2  ·  Godot 4.8  ·  Groq API", 12, Color(0.62, 0.7, 0.79, 0.7))
+	var version := UI.make_label("v0.3  ·  Godot 4.8  ·  Groq API", 12, Color(0.62, 0.7, 0.79, 0.7))
 	version.anchor_left = 1.0
 	version.anchor_right = 1.0
 	version.anchor_top = 1.0
@@ -234,9 +234,9 @@ func _rebuild_level_buttons() -> void:
 	for i in _levels.size():
 		var meta: Dictionary = _levels[i]
 		var active := i == _current_level
-		var btn := UI.make_button("Level %d  ·  %s" % [i + 1, str(meta.get("title", ""))], active, 40, 13)
+		var btn := UI.make_button("Level %d" % (i + 1), active, 40, 13)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.tooltip_text = str(meta.get("mission_title", ""))
+		btn.tooltip_text = "%s: %s" % [str(meta.get("title", "")), str(meta.get("mission_title", ""))]
 		var idx := i
 		btn.pressed.connect(func(): level_changed.emit(idx))
 		_level_row.add_child(btn)

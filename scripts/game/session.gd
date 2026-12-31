@@ -368,7 +368,7 @@ func _cmd_finish(args: Dictionary) -> Dictionary:
 		_finish(true, "Die KI meldet: " + message)
 		return {"ok": true, "message": "Mission erfüllt."}
 	var where := "wird noch getragen" if robot.is_carrying() else "liegt bei x=%.2f, z=%.2f" % [pp.x, pp.z]
-	return {"ok": false, "message": "Das Ziel ist noch nicht erfüllt: Das Paket %s. Das Missionsziel ist die Zielzone „%s“ von x=%.2f bis %.2f und z=%.2f bis %.2f. Fahre näher heran und setze es dort ab." % [where, str(world.meta().get("goal_label", "Ziel")), goal_center.x - goal_radius, goal_center.x + goal_radius, goal_center.z - goal_radius, goal_center.z + goal_radius]}
+	return {"ok": false, "message": world.finish_error(where)}
 
 
 # ---------------------------------------------------------------------------
@@ -511,9 +511,10 @@ func _build_state_text() -> String:
 			lines.append("Das Paket liegt IN der Zielzone.")
 		elif dist_rp > 1.25:
 			lines.append("Hinweis: Fahre auf etwa 0,95 m an das Paket heran und blicke es an, bevor du pick_up aufrufst.")
-	var rgoal := Vector2(rp.x - goal_center.x, rp.z - goal_center.z).length()
 	var inzone := absf(rp.x - goal_center.x) <= goal_radius and absf(rp.z - goal_center.z) <= goal_radius
-	lines.append("Zielzone „%s“: Mittelpunkt x=%.1f, z=%.1f; 3,2 m × 3,2 m; Roboter-Entfernung: %.1f m%s." % [str(world.meta().get("goal_label", "Ziel")), goal_center.x, goal_center.z, rgoal, "; Roboter steht in der Zielzone" if inzone else ""])
+	var goal_text: String = world.goal_line(self, goal_center, goal_radius, inzone)
+	if goal_text.strip_edges() != "":
+		lines.append(goal_text)
 	lines.append("Erlaubte Fahrfläche: x %.1f bis %.1f, z %.1f bis %.1f." % [world.drive_min.x, world.drive_max.x, world.drive_min.y, world.drive_max.y])
 	var extra: String = world.state_extra(self)
 	if extra.strip_edges() != "":

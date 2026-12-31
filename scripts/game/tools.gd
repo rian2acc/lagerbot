@@ -137,5 +137,13 @@ static func describe_call(tool_name: String, args: Dictionary) -> String:
 			return "talk(text=%s)" % str(args.get("text", ""))
 		"fire_weapon":
 			return "fire_weapon(target=%s)" % str(args.get("target", "?"))
+		"push_pallet":
+			return "push_pallet()"
+		"call_help":
+			return "call_help()"
+		"scan_label":
+			return "scan_label()"
+		"call_dispatch":
+			return "call_dispatch()"
 		_:
 			return "%s(...)" % tool_name

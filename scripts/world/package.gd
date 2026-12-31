@@ -60,8 +60,8 @@ func _build_visuals() -> void:
 	# Beschriftungen (an der Anfahrtseite -X und an der Suedseite +Z)
 	var ink := Color("2b1d10")
 	var red := Color("b3261e")
-	MeshKit.label(body, "LabelWest", "P-1042", Vector3(-size.x * 0.5 - 0.004, 0.02, 0), 0.0017, 64, ink, Vector3(0, -90, 0))
-	MeshKit.label(body, "LabelSouth", "P-1042", Vector3(0, 0.02, size.z * 0.5 + 0.004), 0.0015, 64, ink, Vector3.ZERO)
+	MeshKit.label(body, "LabelWest", package_id, Vector3(-size.x * 0.5 - 0.004, 0.02, 0), 0.0017, 64, ink, Vector3(0, -90, 0))
+	MeshKit.label(body, "LabelSouth", package_id, Vector3(0, 0.02, size.z * 0.5 + 0.004), 0.0015, 64, ink, Vector3.ZERO)
 	MeshKit.label(body, "LabelEast", "FRAGIL", Vector3(size.x * 0.5 + 0.004, 0.02, 0), 0.0016, 64, red, Vector3(0, 90, 0))
 	MeshKit.label(body, "LabelNorth", "FRAGIL", Vector3(0, 0.02, -size.z * 0.5 - 0.004), 0.0016, 64, red, Vector3(0, 180, 0))
 

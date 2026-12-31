@@ -105,6 +105,19 @@ func success_reason() -> String:
 	return "Das Paket liegt ruhig in der Zielzone „%s“." % str(meta().get("goal_label", "Ziel"))
 
 
+# Text über die Zielzone(n) in der Lage der KI. Level mit mehreren Zielzonen
+# können diese Zeile überschreiben.
+func goal_line(_s, center: Vector3, _radius: float, robot_in_zone: bool) -> String:
+	var rp: Vector3 = robot.global_position
+	var rgoal := Vector2(rp.x - center.x, rp.z - center.z).length()
+	return "Zielzone „%s“: Mittelpunkt x=%.1f, z=%.1f; 3,2 m × 3,2 m; Roboter-Entfernung: %.1f m%s." % [str(meta().get("goal_label", "Ziel")), center.x, center.z, rgoal, "; Roboter steht in der Zielzone" if robot_in_zone else ""]
+
+
+# Fehlermeldung, wenn finish aufgerufen wird, obwohl das Ziel nicht erfüllt ist.
+func finish_error(where: String) -> String:
+	return "Das Ziel ist noch nicht erfüllt: Das Paket %s. Das Missionsziel ist die Zielzone „%s“ von x=%.2f bis %.2f und z=%.2f bis %.2f. Fahre näher heran und setze es dort ab." % [where, str(meta().get("goal_label", "Ziel")), goal_center.x - goal_radius, goal_center.x + goal_radius, goal_center.z - goal_radius, goal_center.z + goal_radius]
+
+
 # ---------------------------------------------------------------------------
 # Gemeinsame Helfer
 # ---------------------------------------------------------------------------
