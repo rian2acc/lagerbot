@@ -275,6 +275,7 @@ func drive_to_point(point: Vector3) -> void:
 	nav_elapsed = 0.0
 	_stuck_time = 0.0
 	turn_state = "idle"
+	sleeping = false
 
 
 func turn_to_point(point: Vector3) -> void:
@@ -282,6 +283,7 @@ func turn_to_point(point: Vector3) -> void:
 	turn_state = "turning"
 	turn_elapsed = 0.0
 	nav_state = "idle"
+	sleeping = false
 
 
 func stop_all() -> void:

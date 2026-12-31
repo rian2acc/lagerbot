@@ -205,15 +205,15 @@ func _build_environment() -> void:
 func _build_ground() -> void:
 	# Hof (Asphalt) x -33..0, z -15..15
 	MeshKit.box(self, "YardFloor", Vector3(33.0, 0.3, 30.0), Vector3(-16.5, -0.15, 0), _mats["asphalt"])
-	var yard_col := MeshKit.static_box(self, "YardFloorCol", Vector3(33.0, 0.3, 30.0), Vector3(-16.5, -0.15, 0))
+	# Hallenboden x 0..26.6, z -13.6..13.6
+	MeshKit.box(self, "HallFloor", Vector3(26.6, 0.3, 27.2), Vector3(13.3, -0.15, 0), _mats["hall_floor"])
+	# Ein gemeinsamer Boden-Collider fuer Hof und Halle. Zwei getrennte Boxen
+	# hatten bei x=0 eine Kante, an der der Roboter haengen bleiben konnte.
+	var floor_col := MeshKit.static_box(self, "FloorCol", Vector3(59.6, 0.3, 30.0), Vector3(-3.2, -0.15, 0))
 	var pm := PhysicsMaterial.new()
 	pm.friction = 0.6
 	pm.bounce = 0.0
-	yard_col.physics_material_override = pm
-	# Hallenboden x 0..26.6, z -13.6..13.6
-	MeshKit.box(self, "HallFloor", Vector3(26.6, 0.3, 27.2), Vector3(13.3, -0.15, 0), _mats["hall_floor"])
-	var hall_col := MeshKit.static_box(self, "HallFloorCol", Vector3(26.6, 0.3, 27.2), Vector3(13.3, -0.15, 0))
-	hall_col.physics_material_override = pm
+	floor_col.physics_material_override = pm
 	# Dehnungsfugen in der Halle
 	for x in [5.5, 11.0, 16.5, 22.0]:
 		MeshKit.box(self, "JointX", Vector3(0.03, 0.005, HALL_Z * 2.0), Vector3(x, 0.003, 0), _mats["floor_line"], Vector3.ZERO, false)

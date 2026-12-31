@@ -158,7 +158,7 @@ Ein neues Level ist eine neue Datei unter `scripts/scenarios/`, die von `scenari
 
 ## Windows-Export
 
-Die fertige EXE wird automatisch gebaut: Die GitHub-Action `.github/workflows/windows-release.yml` lädt Godot 4.8 und die Windows-Exportvorlagen herunter, exportiert `build/LagerBot.exe` und lädt die Datei ins Release `v0.3.0`. Man kann sie über **Actions → Windows-EXE bauen und ins Release legen → Run workflow** neu starten. Jeder Push auf `main` baut die EXE ebenfalls neu und ersetzt die Datei im Release.
+Die fertige EXE wird automatisch gebaut: Die GitHub-Action `.github/workflows/windows-release.yml` lädt Godot 4.8 und die Windows-Exportvorlagen herunter, exportiert `build/LagerBot.exe` und lädt die Datei ins Release `v0.3.1`. Man kann sie über **Actions → Windows-EXE bauen und ins Release legen → Run workflow** neu starten. Jeder Push auf `main` baut die EXE ebenfalls neu und ersetzt die Datei im Release.
 
 Von Hand im Godot-Editor: **Projekt → Exportieren → Windows Desktop**. Die Datei `export_presets.cfg` ist vorbereitet (64 Bit, PCK eingebettet, Ziel `build/LagerBot.exe`). Falls die Exportvorlagen fehlen, lädt Godot sie mit einem Klick nach. Danach **Exportieren** drücken.
 
