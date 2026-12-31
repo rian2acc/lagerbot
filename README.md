@@ -2,6 +2,15 @@
 
 Ein PC-Spiel mit Godot 4: Du gibst deinen Groq-API-Schlüssel ein, und ein Sprachmodell (LLM) steuert selbstständig einen mobilen Lagerroboter mit Greifarm. Der Roboter fährt durch eine echte 3D-Lagerhalle mit Physik, nimmt ein Paket auf und liefert es in der Zielzone ab. Du schaust als Zuschauer zu und kannst die Kamera frei bewegen.
 
+## Download (fertige EXE)
+
+Für Windows 10/11 (64 Bit) gibt es eine fertige EXE – Godot muss nicht installiert werden:
+
+- Release-Seite: https://github.com/rian2acc/lagerbot/releases/latest
+- Direkter Download: [`LagerBot.exe`](https://github.com/rian2acc/lagerbot/releases/latest/download/LagerBot.exe)
+
+Die Datei herunterladen und per Doppelklick starten. Windows zeigt beim ersten Start eventuell einen SmartScreen-Hinweis („Weitere Informationen“ → „Trotzdem ausführen“), weil die EXE nicht signiert ist.
+
 ## Was passiert im Spiel?
 
 - Der Roboter ist ein Starrkörper mit Rädern, Antrieb, Trägheit, Bodenhaftung und einem zweigliedrigen Greifarm mit Zangen-Greifer.
@@ -13,7 +22,7 @@ Ein PC-Spiel mit Godot 4: Du gibst deinen Groq-API-Schlüssel ein, und ein Sprac
 ## Voraussetzungen
 
 - Windows 10/11 (das Projekt läuft auch unter Linux und macOS)
-- Godot 4.8, Standard-Version ohne .NET: https://godotengine.org/download
+- Für die fertige EXE: kein Godot nötig. Nur zum Selbst-Bauen oder Weiterentwickeln: Godot 4.8, Standard-Version ohne .NET: https://godotengine.org/download
 - Ein Groq-API-Schlüssel (kostenloses Kontingent): https://console.groq.com/keys
 - Internetverbindung für die KI-Anfragen
 
@@ -86,7 +95,9 @@ scripts/ui/ui_theme.gd   Farben, Schriften, Bausteine der Oberfläche
 
 ## Windows-Export
 
-Im Godot-Editor: **Projekt → Exportieren → Windows Desktop**. Die Datei `export_presets.cfg` ist vorbereitet (64 Bit, PCK eingebettet, Ziel `build/LagerBot.exe`). Falls die Exportvorlagen fehlen, lädt Godot sie mit einem Klick nach. Danach **Exportieren** drücken.
+Die fertige EXE wird automatisch gebaut: Die GitHub-Action `.github/workflows/windows-release.yml` lädt Godot 4.8 und die Windows-Exportvorlagen herunter, exportiert `build/LagerBot.exe` und lädt die Datei ins Release `v0.1.0`. Man kann sie über **Actions → Windows-EXE bauen und ins Release legen → Run workflow** neu starten.
+
+Von Hand im Godot-Editor: **Projekt → Exportieren → Windows Desktop**. Die Datei `export_presets.cfg` ist vorbereitet (64 Bit, PCK eingebettet, Ziel `build/LagerBot.exe`). Falls die Exportvorlagen fehlen, lädt Godot sie mit einem Klick nach. Danach **Exportieren** drücken.
 
 ## Entwicklungs-Tests
 
