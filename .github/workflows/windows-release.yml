@@ -3,6 +3,8 @@ name: Windows-EXE bauen und ins Release legen
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     tags:
       - "v*"
 
