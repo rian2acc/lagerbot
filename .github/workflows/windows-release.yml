@@ -1,0 +1,62 @@
+name: Windows-EXE bauen und ins Release legen
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.8-stable
+      RELEASE_TAG: v0.1.0
+    steps:
+      - name: Quellcode holen
+        uses: actions/checkout@v4
+
+      - name: Godot und Exportvorlagen herunterladen
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/godot /tmp/tpl
+          cd /tmp/godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
+          cd /tmp/tpl
+          curl -fsSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q -o templates.tpz \
+            "templates/version.txt" \
+            "templates/windows_release_x86_64.exe" \
+            "templates/windows_release_x86_64_console.exe" \
+            "templates/windows_debug_x86_64.exe" \
+            "templates/windows_debug_x86_64_console.exe"
+          VER="$(cat templates/version.txt)"
+          DEST="$HOME/.local/share/godot/export_templates/$VER"
+          mkdir -p "$DEST"
+          cp templates/* "$DEST/"
+          ls -la "$DEST"
+
+      - name: Projekt importieren und Windows-EXE exportieren
+        run: |
+          set -euo pipefail
+          GODOT="/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
+          mkdir -p build
+          "$GODOT" --headless --path . --import
+          "$GODOT" --headless --path . --export-release "Windows Desktop" build/LagerBot.exe
+          ls -la build
+          sha256sum build/LagerBot.exe
+
+      - name: EXE ins Release legen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || \
+            gh release create "$RELEASE_TAG" --title "LagerBot v0.1.0 – Windows (64-bit)" \
+              --notes "Erste spielbare Version: KI-gesteuerter Lagerroboter in einer 3D-Lagerhalle. **LagerBot.exe** herunterladen und per Doppelklick starten – kein Godot nötig."
+          gh release upload "$RELEASE_TAG" build/LagerBot.exe --clobber
