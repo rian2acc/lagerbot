@@ -55,6 +55,14 @@ var _finger_r: MeshInstance3D
 var _grip_point: Node3D
 var _status_mat: StandardMaterial3D
 
+# Optionale Waffe (nur in Leveln, die sie einschalten)
+var weapon_enabled := false
+var _weapon_root: Node3D
+var _weapon_muzzle: Node3D
+var _beam_root: Node3D
+var _beam_mesh: MeshInstance3D
+var _beam_time := 0.0
+
 
 func _ready() -> void:
 	mass = 180.0
@@ -76,6 +84,74 @@ func _ready() -> void:
 	_apply_arm_visuals()
 	_apply_gripper_visuals()
 	set_status(Color("4fd8ff"), 2.4)
+
+
+func _process(delta: float) -> void:
+	if _beam_time > 0.0:
+		_beam_time -= delta
+		if _beam_time <= 0.0 and _beam_mesh != null:
+			_beam_mesh.visible = false
+
+
+func set_weapon_enabled(enabled: bool) -> void:
+	weapon_enabled = enabled
+	if enabled and _weapon_root == null:
+		_build_weapon()
+	if _weapon_root != null:
+		_weapon_root.visible = enabled
+
+
+func _build_weapon() -> void:
+	var dark := MeshKit.plain(Color("232930"), 0.5, 0.5)
+	var steel := MeshKit.plain(Color("8a949e"), 0.3, 0.75)
+	var red := MeshKit.plain(Color("b3261e"), 0.45, 0.2)
+	var glow := MeshKit.emissive(Color("ff5a3c"), 1.8)
+	_weapon_root = Node3D.new()
+	_weapon_root.name = "Weapon"
+	add_child(_weapon_root)
+	# Sockel rechts hinten auf dem Deck
+	MeshKit.cyl(_weapon_root, "GunBase", 0.10, 0.12, 0.10, Vector3(0.30, 0.70, 0.22), dark)
+	MeshKit.box(_weapon_root, "GunHousing", Vector3(0.15, 0.16, 0.44), Vector3(0.30, 0.83, 0.16), dark)
+	MeshKit.box(_weapon_root, "GunStripe", Vector3(0.156, 0.035, 0.30), Vector3(0.30, 0.86, 0.16), red, Vector3.ZERO, false)
+	MeshKit.cyl(_weapon_root, "GunBarrel", 0.032, 0.032, 0.46, Vector3(0.30, 0.85, -0.26), steel, Vector3(90, 0, 0), 16)
+	MeshKit.cyl(_weapon_root, "GunTip", 0.045, 0.045, 0.07, Vector3(0.30, 0.85, -0.50), dark, Vector3(90, 0, 0), 16)
+	MeshKit.box(_weapon_root, "GunLamp", Vector3(0.03, 0.03, 0.06), Vector3(0.30, 0.92, 0.34), glow, Vector3.ZERO, false)
+	_weapon_muzzle = Node3D.new()
+	_weapon_muzzle.name = "Muzzle"
+	_weapon_muzzle.position = Vector3(0.30, 0.85, -0.54)
+	_weapon_root.add_child(_weapon_muzzle)
+	# Leuchtspur fuer den Schuss
+	_beam_root = Node3D.new()
+	_beam_root.name = "BeamRoot"
+	add_child(_beam_root)
+	_beam_mesh = MeshInstance3D.new()
+	_beam_mesh.name = "Beam"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.04, 0.04, 1.0)
+	bm.material = MeshKit.emissive(Color("ffd27a"), 4.0)
+	_beam_mesh.mesh = bm
+	_beam_mesh.visible = false
+	_beam_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_beam_root.add_child(_beam_mesh)
+
+
+func fire_at(world_point: Vector3) -> void:
+	if _weapon_muzzle == null:
+		set_weapon_enabled(true)
+	var start := _weapon_muzzle.global_position
+	var target := world_point
+	var dir := target - start
+	if dir.length() < 0.2:
+		return
+	var dist := dir.length()
+	var up := Vector3.UP
+	if absf(dir.normalized().dot(up)) > 0.98:
+		up = Vector3.RIGHT
+	_beam_root.global_transform = Transform3D(Basis.looking_at(dir.normalized(), up), start)
+	_beam_mesh.position = Vector3(0, 0, -dist * 0.5)
+	_beam_mesh.scale = Vector3(1, 1, dist)
+	_beam_mesh.visible = true
+	_beam_time = 0.14
 
 
 func _build_collider() -> void:

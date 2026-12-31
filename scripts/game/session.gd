@@ -1,6 +1,7 @@
 extends Node
-## Missionssteuerung: fuehrt die KI- oder Demo-Schleife aus, fuehrt Werkzeuge aus
-## und prueft den Erfolg mit der echten Physik (Paket muss frei in der Zone liegen).
+## Missionssteuerung (allgemein fuer alle Level): fuehrt die KI- oder Demo-Schleife
+## aus, fuehrt Werkzeuge aus und prueft den Erfolg mit der echten Physik
+## (Paket muss frei in der Zielzone liegen). Die Level liefern Texte und Zusatzwerkzeuge.
 
 const Tools = preload("res://scripts/game/tools.gd")
 const GroqClient = preload("res://scripts/ai/groq_client.gd")
@@ -11,14 +12,14 @@ signal step_changed(step: int, max_steps: int)
 signal mission_finished(success: bool, reason: String)
 signal tool_changed(text: String)
 
-const MAX_STEPS := 24
 const MAX_MISSION_TIME := 600.0
 const SETTLE_TIME := 0.5
-const PACKAGE_ID := "P-1042"
 
 var robot
 var world
 var package
+var max_steps := 24
+var package_id := ""
 var goal_center := Vector3.ZERO
 var goal_radius := 1.45
 var groq
@@ -37,9 +38,13 @@ var status_code := "idle"
 func configure(robot_node, world_node) -> void:
 	robot = robot_node
 	world = world_node
+	world.session = self
 	package = world.package
+	package_id = str(world.meta().get("package_id", ""))
 	goal_center = world.goal_center
 	goal_radius = world.goal_radius
+	max_steps = int(world.max_steps)
+	step_changed.emit(0, max_steps)
 
 
 func reset_scenario() -> void:
@@ -49,7 +54,9 @@ func reset_scenario() -> void:
 		robot.reset_to(world.robot_start, world.robot_start_yaw)
 		robot.set_status(Color("4fd8ff"), 2.4)
 	if package != null:
-		package.reset_to(world.package_start)
+		package.reset_to(world.package_start, world.package_start_yaw)
+	if world != null and world.has_method("on_reset"):
+		world.on_reset()
 	active = false
 	paused = false
 	finished = false
@@ -58,7 +65,7 @@ func reset_scenario() -> void:
 	elapsed = 0.0
 	settle_time = 0.0
 	tool_changed.emit("")
-	step_changed.emit(0, MAX_STEPS)
+	step_changed.emit(0, max_steps)
 	set_status("idle", "BEREIT")
 
 
@@ -66,6 +73,8 @@ func set_paused(p: bool) -> void:
 	paused = p
 	if robot != null:
 		robot.paused = p
+	if world != null:
+		world.sim_paused = p
 
 
 func start_demo() -> void:
@@ -100,7 +109,7 @@ func _physics_process(delta: float) -> void:
 		if package.linear_velocity.length() < 0.3 and package.angular_velocity.length() < 1.2:
 			settle_time += delta
 			if settle_time >= SETTLE_TIME:
-				_finish(true, "Das Paket liegt ruhig in der Zielzone „Ladestelle 2“.")
+				_finish(true, world.success_reason())
 				return
 		else:
 			settle_time = 0.0
@@ -124,6 +133,8 @@ func _finish(success: bool, reason: String) -> void:
 	active = false
 	run_id += 1
 	tool_changed.emit("")
+	if world != null and world.has_method("on_mission_end"):
+		world.on_mission_end(success)
 	if robot != null:
 		robot.stop_all()
 		robot.paused = false
@@ -202,7 +213,10 @@ func execute_tool(tool_name: String, args: Dictionary, id: int) -> Dictionary:
 		"finish":
 			result = _cmd_finish(args)
 		_:
-			result = {"ok": false, "message": "Unbekanntes Werkzeug: %s" % tool_name}
+			if world != null and world.tool_names_extra().has(tool_name):
+				result = await world.execute_tool(tool_name, args, self, id)
+			else:
+				result = {"ok": false, "message": "Unbekanntes Werkzeug: %s" % tool_name}
 	var ok: bool = bool(result.get("ok", false))
 	add_log("result", ("✓ " if ok else "✗ ") + str(result.get("message", "")))
 	if id == run_id and not finished:
@@ -221,8 +235,8 @@ func _cmd_drive_to(args: Dictionary, id: int) -> Dictionary:
 		return {"ok": false, "message": "Ungültige Koordinaten. drive_to braucht die Zahlen x und z (Meter)."}
 	var tx: float = x
 	var tz: float = z
-	if tx < -21.0 or tx > 21.0 or tz < -13.0 or tz > 13.0:
-		return {"ok": false, "message": "Ziel (%.1f, %.1f) liegt außerhalb der Halle. Erlaubt: x -21 bis 21, z -13 bis 13." % [tx, tz]}
+	if tx < world.drive_min.x or tx > world.drive_max.x or tz < world.drive_min.y or tz > world.drive_max.y:
+		return {"ok": false, "message": "Ziel (%.1f, %.1f) liegt außerhalb der Fahrfläche. Erlaubt: x %.1f bis %.1f, z %.1f bis %.1f." % [tx, tz, world.drive_min.x, world.drive_max.x, world.drive_min.y, world.drive_max.y]}
 	robot.drive_to_point(Vector3(tx, 0.0, tz))
 	var dbg_t := 0.0
 	while robot.nav_state == "driving":
@@ -242,7 +256,7 @@ func _cmd_drive_to(args: Dictionary, id: int) -> Dictionary:
 			return {"ok": true, "message": "Am Ziel angekommen: x=%.2f, z=%.2f." % [pos.x, pos.z]}
 		"blocked":
 			robot.stop_all()
-			return {"ok": false, "message": "Weg blockiert bei x=%.2f, z=%.2f. Ein Hindernis ist im Weg. Plane einen anderen Weg über die freien Gassen (Hauptgasse z=5,5, Quergasse x=14)." % [pos.x, pos.z]}
+			return {"ok": false, "message": "Weg blockiert bei x=%.2f, z=%.2f. Ein Hindernis ist im Weg.%s" % [pos.x, pos.z, world.blocked_hint()]}
 		_:
 			robot.stop_all()
 			return {"ok": false, "message": "Zeitüberschreitung beim Fahren. Aktuelle Position: x=%.2f, z=%.2f." % [pos.x, pos.z]}
@@ -255,8 +269,8 @@ func _cmd_turn_to(args: Dictionary, id: int) -> Dictionary:
 		return {"ok": false, "message": "Ungültige Koordinaten. turn_to braucht die Zahlen x und z."}
 	var tx: float = x
 	var tz: float = z
-	if tx < -22.0 or tx > 22.0 or tz < -14.0 or tz > 14.0:
-		return {"ok": false, "message": "Der Punkt (%.1f, %.1f) liegt außerhalb der Halle." % [tx, tz]}
+	if tx < world.turn_min.x or tx > world.turn_max.x or tz < world.turn_min.y or tz > world.turn_max.y:
+		return {"ok": false, "message": "Der Punkt (%.1f, %.1f) liegt außerhalb der Fahrfläche." % [tx, tz]}
 	robot.turn_to_point(Vector3(tx, 0.0, tz))
 	while robot.turn_state == "turning":
 		await get_tree().physics_frame
@@ -272,16 +286,16 @@ func _cmd_turn_to(args: Dictionary, id: int) -> Dictionary:
 func _cmd_pick_up(args: Dictionary, id: int) -> Dictionary:
 	var pid := str(args.get("package_id", "")).strip_edges()
 	if pid == "":
-		return {"ok": false, "message": "package_id fehlt (z.B. \"P-1042\")."}
+		return {"ok": false, "message": "package_id fehlt. Die ID des Pakets steht in der Lage."}
 	if robot.is_carrying():
 		return {"ok": false, "message": "Der Roboter trägt bereits ein Paket. Setze es zuerst mit put_down ab."}
-	if pid != PACKAGE_ID:
-		return {"ok": false, "message": "Paket „%s“ gibt es nicht. Verfügbar ist nur %s." % [pid, PACKAGE_ID]}
+	if pid != package_id:
+		return {"ok": false, "message": "Paket „%s“ gibt es nicht. Verfügbar ist nur %s." % [pid, package_id]}
 	var pp: Vector3 = package.global_position
 	var rp: Vector3 = robot.global_position
 	var dist := Vector2(pp.x - rp.x, pp.z - rp.z).length()
 	if dist > 1.25:
-		return {"ok": false, "message": "Das Paket ist %.2f m entfernt. Fahre auf etwa 0,95 m heran (z.B. x=%.2f, z=%.2f von Westen) und versuche es dann erneut." % [dist, pp.x - 0.95, pp.z]}
+		return {"ok": false, "message": "Das Paket ist %.2f m entfernt. Fahre auf etwa 0,95 m heran und blicke es an, dann versuche es erneut." % [dist]}
 	var reachable: bool = robot.set_arm_target_world(pp)
 	if not reachable:
 		robot.set_arm_pose("rest")
@@ -307,7 +321,7 @@ func _cmd_pick_up(args: Dictionary, id: int) -> Dictionary:
 		return _cancelled()
 	if not lifted:
 		return {"ok": false, "message": "Paket gegriffen, aber der Arm konnte es nicht rechtzeitig anheben."}
-	return {"ok": true, "message": "Paket %s gegriffen und angehoben. Es wird jetzt etwa 0,9 m vor dem Roboter getragen." % PACKAGE_ID}
+	return {"ok": true, "message": "Paket %s gegriffen und angehoben. Es wird jetzt etwa 0,9 m vor dem Roboter getragen." % package_id}
 
 
 func _cmd_put_down(id: int) -> Dictionary:
@@ -354,7 +368,7 @@ func _cmd_finish(args: Dictionary) -> Dictionary:
 		_finish(true, "Die KI meldet: " + message)
 		return {"ok": true, "message": "Mission erfüllt."}
 	var where := "wird noch getragen" if robot.is_carrying() else "liegt bei x=%.2f, z=%.2f" % [pp.x, pp.z]
-	return {"ok": false, "message": "Das Ziel ist noch nicht erfüllt: Das Paket %s. Die Zielzone reicht von x=%.2f bis %.2f und z=%.2f bis %.2f. Fahre näher heran und setze es dort ab." % [where, goal_center.x - goal_radius, goal_center.x + goal_radius, goal_center.z - goal_radius, goal_center.z + goal_radius]}
+	return {"ok": false, "message": "Das Ziel ist noch nicht erfüllt: Das Paket %s. Das Missionsziel ist die Zielzone „%s“ von x=%.2f bis %.2f und z=%.2f bis %.2f. Fahre näher heran und setze es dort ab." % [where, str(world.meta().get("goal_label", "Ziel")), goal_center.x - goal_radius, goal_center.x + goal_radius, goal_center.z - goal_radius, goal_center.z + goal_radius]}
 
 
 # ---------------------------------------------------------------------------
@@ -364,14 +378,7 @@ func _cmd_finish(args: Dictionary) -> Dictionary:
 func _demo_loop(id: int) -> void:
 	if not await _sleep(0.8, id):
 		return
-	var scripted: Array = [
-		{"say": "Ich fahre zum Paket P-1042 an der Warenannahme.", "tool": "drive_to", "args": {"x": -12.45, "z": 5.5}},
-		{"say": "Ich richte den Greifer auf das Paket aus.", "tool": "turn_to", "args": {"x": -11.5, "z": 5.5}},
-		{"say": "Ich greife das Paket.", "tool": "pick_up", "args": {"package_id": "P-1042"}},
-		{"say": "Ich fahre durch die Hauptgasse nach Osten.", "tool": "drive_to", "args": {"x": 12.6, "z": 5.5}},
-		{"say": "Ich fahre in die Quergasse zur Ladestelle 2.", "tool": "drive_to", "args": {"x": 14.3, "z": -7.5}},
-		{"say": "Ich setze das Paket in der Zielzone ab.", "tool": "put_down", "args": {}},
-	]
+	var scripted: Array = world.demo_script()
 	for entry in scripted:
 		if id != run_id or finished:
 			return
@@ -386,7 +393,7 @@ func _demo_loop(id: int) -> void:
 	if not await _sleep(0.9, id):
 		return
 	if id == run_id and not finished:
-		_cmd_finish({"message": "Paket P-1042 liegt in der Zielzone."})
+		_cmd_finish({"message": world.success_reason()})
 		if not finished:
 			_finish(false, "Demo beendet, aber das Paket liegt nicht in der Zielzone.")
 
@@ -396,15 +403,17 @@ func _demo_loop(id: int) -> void:
 # ---------------------------------------------------------------------------
 
 func _llm_loop(id: int, api_key: String, model: String, base_url: String) -> void:
-	var messages: Array = [{"role": "system", "content": Tools.system_prompt()}]
+	var tool_defs: Array = Tools.base_definitions()
+	tool_defs.append_array(world.extra_tool_definitions())
+	var messages: Array = [{"role": "system", "content": world.system_prompt()}]
 	var nudges := 0
 	var need_nudge := false
 	while id == run_id and not finished:
 		step += 1
-		if step > MAX_STEPS:
-			_finish(false, "Zuglimit erreicht (%d Züge)." % MAX_STEPS)
+		if step > max_steps:
+			_finish(false, "Zuglimit erreicht (%d Züge)." % max_steps)
 			return
-		step_changed.emit(step, MAX_STEPS)
+		step_changed.emit(step, max_steps)
 		var state_text := _build_state_text()
 		if need_nudge:
 			state_text = "Hinweis: Du hast kein Werkzeug aufgerufen. Rufe jetzt genau ein Werkzeug auf.\n\n" + state_text
@@ -412,7 +421,7 @@ func _llm_loop(id: int, api_key: String, model: String, base_url: String) -> voi
 		messages.append({"role": "user", "content": state_text})
 		set_status("thinking", "KI DENKT NACH")
 		tool_changed.emit("")
-		var resp: Dictionary = await groq.chat(api_key, base_url, model, messages, Tools.definitions())
+		var resp: Dictionary = await groq.chat(api_key, base_url, model, messages, tool_defs)
 		if id != run_id or finished:
 			return
 		if not resp.get("ok", false):
@@ -466,7 +475,7 @@ func _llm_loop(id: int, api_key: String, model: String, base_url: String) -> voi
 			if arg_error != "":
 				result = {"ok": false, "message": arg_error}
 				add_log("result", "✗ " + arg_error)
-			elif not Tools.exists(fname):
+			elif not Tools.exists(fname, world.tool_names_extra() if world != null else []):
 				result = {"ok": false, "message": "Unbekanntes Werkzeug: " + fname}
 				add_log("result", "✗ " + str(result.get("message", "")))
 			else:
@@ -484,11 +493,11 @@ func _llm_loop(id: int, api_key: String, model: String, base_url: String) -> voi
 
 func _build_state_text() -> String:
 	var lines: Array[String] = []
-	lines.append("LAGE – Zug %d von %d, Zeit %.0f s" % [step, MAX_STEPS, elapsed])
-	lines.append("Auftrag: Bringe Paket %s in die Zielzone „Ladestelle 2“ und lege es dort ab." % PACKAGE_ID)
+	lines.append("LAGE – Zug %d von %d, Zeit %.0f s" % [step, max_steps, elapsed])
+	lines.append("Auftrag: " + str(world.meta().get("mission_text", "")))
 	var rp: Vector3 = robot.global_position
 	var bearing := fposmod(-rad_to_deg(robot.global_rotation.y), 360.0)
-	lines.append("Roboter: x=%.2f, z=%.2f; Blickrichtung %.0f° (%s); Tempo %.2f m/s; %s." % [rp.x, rp.z, bearing, _compass_name(bearing), robot.linear_velocity.length(), ("trägt Paket %s" % PACKAGE_ID) if robot.is_carrying() else "trägt nichts"])
+	lines.append("Roboter: x=%.2f, z=%.2f; Blickrichtung %.0f° (%s); Tempo %.2f m/s; %s." % [rp.x, rp.z, bearing, _compass_name(bearing), robot.linear_velocity.length(), ("trägt Paket %s" % package_id) if robot.is_carrying() else "trägt nichts"])
 	if robot.is_carrying():
 		lines.append("Hinweis: Das getragene Paket ist etwa 0,9 m vor dem Roboter (in Blickrichtung). Bei put_down wird es dort abgesetzt.")
 	var pp: Vector3 = package.global_position
@@ -496,16 +505,19 @@ func _build_state_text() -> String:
 	if not robot.is_carrying():
 		pstate = "liegt frei" if package.linear_velocity.length() < 0.3 else "bewegt sich noch"
 	var dist_rp := Vector2(pp.x - rp.x, pp.z - rp.z).length()
-	lines.append("Paket %s: x=%.2f, z=%.2f, Höhe y=%.2f; Zustand: %s; Entfernung zum Roboter: %.2f m." % [PACKAGE_ID, pp.x, pp.z, pp.y, pstate, dist_rp])
+	lines.append("Paket %s: x=%.2f, z=%.2f, Höhe y=%.2f; Zustand: %s; Entfernung zum Roboter: %.2f m." % [package_id, pp.x, pp.z, pp.y, pstate, dist_rp])
 	if not robot.is_carrying():
 		if _package_in_zone():
 			lines.append("Das Paket liegt IN der Zielzone.")
 		elif dist_rp > 1.25:
-			lines.append("Hinweis: Fahre auf etwa 0,95 m an das Paket heran (z.B. x=%.2f, z=%.2f von Westen), bevor du pick_up aufrufst." % [pp.x - 0.95, pp.z])
+			lines.append("Hinweis: Fahre auf etwa 0,95 m an das Paket heran und blicke es an, bevor du pick_up aufrufst.")
 	var rgoal := Vector2(rp.x - goal_center.x, rp.z - goal_center.z).length()
 	var inzone := absf(rp.x - goal_center.x) <= goal_radius and absf(rp.z - goal_center.z) <= goal_radius
-	lines.append("Zielzone „Ladestelle 2“: Mittelpunkt x=%.1f, z=%.1f; 3,2 m × 3,2 m; Roboter-Entfernung: %.1f m%s." % [goal_center.x, goal_center.z, rgoal, "; Roboter steht in der Zielzone" if inzone else ""])
-	lines.append("Hindernisse: Regale von x=-6,2 bis 10,4 bei z=-10,2, -6,8, -3,4. Freie Hauptgasse: z=5,5 (x -20 bis 12). Freie Quergasse im Osten: x=14 (z -12 bis 12). Gabelstapler bei (17,5; 3,5), Pfeiler bei (-8; 2,4) und (8; 2,4).")
+	lines.append("Zielzone „%s“: Mittelpunkt x=%.1f, z=%.1f; 3,2 m × 3,2 m; Roboter-Entfernung: %.1f m%s." % [str(world.meta().get("goal_label", "Ziel")), goal_center.x, goal_center.z, rgoal, "; Roboter steht in der Zielzone" if inzone else ""])
+	lines.append("Erlaubte Fahrfläche: x %.1f bis %.1f, z %.1f bis %.1f." % [world.drive_min.x, world.drive_max.x, world.drive_min.y, world.drive_max.y])
+	var extra: String = world.state_extra(self)
+	if extra.strip_edges() != "":
+		lines.append(extra.strip_edges())
 	return "\n".join(lines)
 
 
