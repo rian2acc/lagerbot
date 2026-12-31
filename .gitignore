@@ -1,0 +1,13 @@
+# Godot-Cache und importierte Daten
+.godot/
+*.translation
+
+# Export-Ergebnisse
+build/
+*.exe
+*.pck
+
+# Lokale Hilfsdateien
+sandbox/
+*.log
+*.tmp
