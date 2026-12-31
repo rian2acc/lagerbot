@@ -15,6 +15,9 @@ var _status_label: Label
 var _step_label: Label
 var _time_label: Label
 var _mode_label: Label
+var _mission_header: Label
+var _mission_title: Label
+var _mission_desc: Label
 var _activity_panel: PanelContainer
 var _activity_label: Label
 var _log_text: RichTextLabel
@@ -50,13 +53,21 @@ func bind_session(s) -> void:
 	_session = s
 
 
+func set_mission(header: String, title: String, desc: String) -> void:
+	if _mission_header == null:
+		return
+	_mission_header.text = header
+	_mission_title.text = title
+	_mission_desc.text = desc
+
+
 func _build_mission_panel() -> void:
 	var wrap := Control.new()
 	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wrap.offset_left = 24
 	wrap.offset_top = 24
 	wrap.offset_right = 24 + 456
-	wrap.offset_bottom = 24 + 154
+	wrap.offset_bottom = 24 + 184
 	_root.add_child(wrap)
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -70,17 +81,20 @@ func _build_mission_panel() -> void:
 	var top := HBoxContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(top)
-	top.add_child(UI.make_label("AUFTRAG 01  ·  NACHTLIEFERUNG", 12, UI.ACCENT))
+	_mission_header = UI.make_label("AUFTRAG", 12, UI.ACCENT)
+	top.add_child(_mission_header)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(sp)
 	_step_label = UI.make_label("Zug 0/24", 12, UI.MUTED)
 	top.add_child(_step_label)
-	vb.add_child(UI.make_label("Nachtlieferung: Paket P-1042", 20, UI.TEXT))
-	var desc := UI.make_label("Bringe Paket P-1042 in die Zielzone „Ladestelle 2“.", 13, Color("b7c4d1"))
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vb.add_child(desc)
+	_mission_title = UI.make_label("", 20, UI.TEXT)
+	vb.add_child(_mission_title)
+	_mission_desc = UI.make_label("", 13, Color("b7c4d1"))
+	_mission_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mission_desc.custom_minimum_size = Vector2(410, 0)
+	vb.add_child(_mission_desc)
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 8)
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -289,7 +303,7 @@ func show_game(mode_text: String) -> void:
 	_log_text.clear()
 	_log_empty = true
 	_mode_label.text = mode_text.to_upper() if mode_text != "" else ""
-	_step_label.text = "Zug 0/24"
+	_step_label.text = "Zug 0/%d" % int(_session.max_steps) if _session != null else "Zug 0/24"
 	_time_label.text = "0:00"
 	_last_time_secs = -1
 	_status_dot.color = UI.MUTED
@@ -325,6 +339,10 @@ func add_log(entry: Dictionary) -> void:
 			line = "[color=#ffb02e][b]DEMO[/b][/color]  [color=#e6edf5]" + t + "[/color]"
 		"tool":
 			line = "[color=#ffb02e]▸ " + t + "[/color]"
+		"robot":
+			line = "[color=#8fd8ff][b]ROBOTER[/b][/color]  [color=#e6edf5]" + t + "[/color]"
+		"world":
+			line = "[color=#c9b3ff][i]" + t + "[/i][/color]"
 		"result":
 			line = ("[color=#5ce08a]" if raw.begins_with("✓") else "[color=#ff8a8a]") + t + "[/color]"
 		_:
