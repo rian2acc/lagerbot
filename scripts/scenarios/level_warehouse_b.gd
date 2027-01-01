@@ -229,10 +229,10 @@ func _build_shell() -> void:
 		MeshKit.box(self, "WindowFrameT", Vector3(4.9, 0.12, 0.1), Vector3(wx, 8.66, HALL_Z - 0.1), pil)
 		MeshKit.box(self, "WindowFrameB", Vector3(4.9, 0.12, 0.1), Vector3(wx, 7.04, HALL_Z - 0.1), pil)
 		MeshKit.box(self, "WindowMullion", Vector3(0.1, 1.5, 0.12), Vector3(wx, 7.85, HALL_Z - 0.1), pil)
-	# Wandschild Suedwand
-	MeshKit.box(self, "SignSouth", Vector3(5.8, 0.95, 0.07), Vector3(0, 5.35, HALL_Z - 0.14), _mats["sign_dark"])
-	MeshKit.box(self, "SignSouthAccent", Vector3(5.8, 0.06, 0.09), Vector3(0, 4.85, HALL_Z - 0.14), _mats["yellow"])
-	MeshKit.label(self, "SignSouthText", "LAGERHALLE B", Vector3(0, 5.38, HALL_Z - 0.19), 0.0105, 64, Color("eef2f6"), Vector3(0, 180, 0))
+	# Wandschild Suedwand (vor dem Wandpfeiler, damit der Pfeiler den Text nicht verdeckt)
+	MeshKit.box(self, "SignSouth", Vector3(5.8, 0.95, 0.07), Vector3(0, 5.35, HALL_Z - 0.255), _mats["sign_dark"])
+	MeshKit.box(self, "SignSouthAccent", Vector3(5.8, 0.06, 0.09), Vector3(0, 4.85, HALL_Z - 0.255), _mats["yellow"])
+	MeshKit.sign_label(self, "SignSouthText", "LAGERHALLE B", Vector3(0, 5.38, HALL_Z - 0.30), 5.2, 0.0105, 64, Color("eef2f6"), Vector3(0, 180, 0))
 
 	# Gruene Notausgang-Leuchte ueber dem Westtor
 	MeshKit.box(self, "ExitLight", Vector3(0.06, 0.3, 0.9), Vector3(-HALL_X + 0.16, 4.35, 5.5), _mats["green_glow"], Vector3.ZERO, false)
@@ -347,7 +347,7 @@ func _build_rack_row(row_name: String, zc: float) -> void:
 		sign_shift = -2.4
 	var sign_x: float = (RACK_X0 + RACK_X1) * 0.5 + sign_shift
 	MeshKit.box(row, "SignPlate", Vector3(2.6, 0.62, 0.07), Vector3(sign_x, h + 0.16, sign_z), _mats["sign_blue"])
-	MeshKit.label(row, "SignLabel", "REGAL %s" % row_name, Vector3(sign_x, h + 0.16, sign_z + 0.045), 0.0095, 64, Color("eef2f6"))
+	MeshKit.sign_label(row, "SignLabel", "REGAL %s" % row_name, Vector3(sign_x, h + 0.16, sign_z + 0.045), 2.3, 0.0095, 64, Color("eef2f6"))
 	# Ein einziger Kollisionskoerper sperrt die ganze Regalreihe
 	MeshKit.static_box(self, "RackCollider%s" % row_name, Vector3(RACK_X1 - RACK_X0 + 0.35, h, depth + 0.14), Vector3((RACK_X0 + RACK_X1) * 0.5, h * 0.5, zc))
 
@@ -529,8 +529,8 @@ func _build_markings() -> void:
 	for s in [-1.0, 1.0]:
 		MeshKit.box(self, "StartBorderX", Vector3(hs * 2.0 + 0.1, frame, 0.11), Vector3(sc.x, y, sc.y + s * hs), _mats["yellow"], Vector3.ZERO, false)
 		MeshKit.box(self, "StartBorderZ", Vector3(0.11, frame, hs * 2.0 + 0.1), Vector3(sc.x + s * hs, y, sc.y), _mats["yellow"], Vector3.ZERO, false)
-	MeshKit.floor_label(self, "StartLabel", "WARENEINGANG", Vector2(sc.x, sc.y - 3.2), 0.014, 0.0058, 64, Color(1.0, 0.86, 0.45, 0.8))
-	MeshKit.floor_label(self, "StartLabel2", "PAKET P-1042", Vector2(sc.x, sc.y - 2.05), 0.014, 0.0048, 64, Color(1.0, 0.9, 0.65, 0.8))
+	MeshKit.floor_label(self, "StartLabel", "WARENEINGANG", Vector2(sc.x, sc.y - 3.2), 0.014, 0.0058, 64, Color(0.94, 0.56, 0.08, 0.9))
+	MeshKit.floor_label(self, "StartLabel2", "PAKET P-1042", Vector2(sc.x, sc.y - 2.05), 0.014, 0.0048, 64, Color(0.94, 0.56, 0.08, 0.85))
 
 	# Zielzone
 	var gh := goal_visual_half
@@ -538,15 +538,16 @@ func _build_markings() -> void:
 	var haz: Material = _mats["hazard"]
 	for s in [-1.0, 1.0]:
 		MeshKit.box(self, "GoalBorderX", Vector3(gh * 2.0 + 0.18, 0.014, 0.18), Vector3(gc.x, 0.010, gc.y + s * gh), haz, Vector3.ZERO, false)
-		MeshKit.box(self, "GoalBorderZ", Vector3(0.18, 0.014, gh * 2.0 + 0.18), Vector3(gc.x + s * gh, 0.010, gc.y), haz, Vector3(0, 90, 0), false)
+		# Die langen Boxen zeigen schon in z-Richtung; keine Drehung um 90 Grad.
+		MeshKit.box(self, "GoalBorderZ", Vector3(0.18, 0.012, gh * 2.0 + 0.18), Vector3(gc.x + s * gh, 0.008, gc.y), haz, Vector3.ZERO, false)
 	# Leichte farbige Flaeche in der Zielzone
 	var fill_mat := MeshKit.glass(Color(1.0, 0.78, 0.28), Color.BLACK, 0.0, 0.10)
 	MeshKit.quad(self, "GoalFill", Vector2(gh * 2.0 - 0.2, gh * 2.0 - 0.2), Vector3(gc.x, 0.005, gc.y), fill_mat, Vector3(-90, 0, 0))
-	MeshKit.floor_label(self, "GoalLabel", "LADESTELLE 2", Vector2(gc.x, gc.y + 0.95), 0.015, 0.0052, 64, Color(1.0, 0.93, 0.72, 0.9))
-	MeshKit.floor_label(self, "GoalLabel2", "ZIEL", Vector2(gc.x, gc.y - 0.85), 0.015, 0.0068, 64, Color(1.0, 0.86, 0.45, 0.55))
+	MeshKit.floor_label(self, "GoalLabel", "LADESTELLE 2", Vector2(gc.x, gc.y + 0.95), 0.015, 0.0052, 64, Color(0.94, 0.56, 0.08, 0.95))
+	MeshKit.floor_label(self, "GoalLabel2", "ZIEL", Vector2(gc.x, gc.y - 0.85), 0.015, 0.0068, 64, Color(0.94, 0.56, 0.08, 0.85))
 
 	# Pfeil auf dem Boden: Hauptgasse Richtung Osten
-	MeshKit.floor_label(self, "AisleLabel", "HAUPTGASSE  →  LADESTELLE 2", Vector2(0.5, 7.55), 0.014, 0.0058, 64, Color(1.0, 0.9, 0.6, 0.55))
+	MeshKit.floor_label(self, "AisleLabel", "HAUPTGASSE  →  LADESTELLE 2", Vector2(0.5, 7.55), 0.014, 0.0058, 64, Color(0.94, 0.56, 0.08, 0.85))
 
 	# Schwebender Zielmarker ueber der Zielzone
 	_goal_marker = Node3D.new()

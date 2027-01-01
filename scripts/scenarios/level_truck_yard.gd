@@ -190,8 +190,9 @@ func _build_environment() -> void:
 	sun.light_color = Color(1.0, 0.70, 0.42)
 	sun.light_energy = 2.2
 	sun.light_specular = 0.6
+	sun.shadow_opacity = 0.85
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
+	sun.directional_shadow_max_distance = 55.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
@@ -230,6 +231,12 @@ func _build_hall() -> void:
 	var wall_out: Material = _mats["wall_out"]
 	var t := 0.3
 	var h := HALL_H
+	# Gleiche Kachelgroesse wie die 11,2 m langen Wandteile, damit die kurzen
+	# Stuecke ueber und neben dem Tor nicht als heller Fleck auffallen.
+	var tile_w := 11.2 / 6.0
+	var tile_h := h / 3.0
+	var wall_out_lintel: Material = MeshKit.surface(9, 0.05, Color("2c3642"), Color("4a5868"), 0.55, 0.35, 0.35, Vector3(3.9 / tile_w, (h - DOOR_H - 0.24) / tile_h, 4), 256)
+	var wall_out_b: Material = MeshKit.surface(9, 0.05, Color("2c3642"), Color("4a5868"), 0.55, 0.35, 0.35, Vector3(3.2 / tile_w, h / tile_h, 4), 256)
 	# Westwand in drei Teilen (unterhalb / oberhalb der Toroeffnung)
 	var seg_a_z0 := -HALL_Z
 	var seg_a_z1 := DOOR_Z - DOOR_HALF
@@ -241,11 +248,11 @@ func _build_hall() -> void:
 	var seg_b_z1 := HALL_Z
 	var seg_b_len := seg_b_z1 - seg_b_z0
 	var seg_b_cz := (seg_b_z0 + seg_b_z1) * 0.5
-	MeshKit.box(self, "WallWestB", Vector3(t, h, seg_b_len), Vector3(HALL_X0 - t * 0.5, h * 0.5, seg_b_cz), wall_out)
+	MeshKit.box(self, "WallWestB", Vector3(t, h, seg_b_len), Vector3(HALL_X0 - t * 0.5, h * 0.5, seg_b_cz), wall_out_b)
 	MeshKit.static_box(self, "WallWestBCol", Vector3(t + 0.1, h, seg_b_len), Vector3(HALL_X0 - t * 0.5, h * 0.5, seg_b_cz))
 	var lintel_h := h - DOOR_H - 0.24
 	var lintel_cy := DOOR_H + 0.24 + lintel_h * 0.5
-	MeshKit.box(self, "WallWestLintel", Vector3(t, lintel_h, DOOR_HALF * 2.0 + 0.3), Vector3(HALL_X0 - t * 0.5, lintel_cy, DOOR_Z), wall_out)
+	MeshKit.box(self, "WallWestLintel", Vector3(t, lintel_h, DOOR_HALF * 2.0 + 0.3), Vector3(HALL_X0 - t * 0.5, lintel_cy, DOOR_Z), wall_out_lintel)
 	MeshKit.static_box(self, "WallWestLintelCol", Vector3(t + 0.1, lintel_h, DOOR_HALF * 2.0 + 0.3), Vector3(HALL_X0 - t * 0.5, lintel_cy, DOOR_Z))
 	# Innenverkleidung der Halle (helle Wandflaeche)
 	MeshKit.box(self, "InnerWestA", Vector3(0.05, h, seg_a_len), Vector3(0.03, h * 0.5, seg_a_cz), wall_in, Vector3.ZERO, false)
@@ -275,7 +282,7 @@ func _build_hall() -> void:
 	# Aussenschild ueber dem Tor
 	MeshKit.box(self, "TorSign", Vector3(0.08, 0.95, 5.2), Vector3(-0.42, 5.0, DOOR_Z), _mats["sign_dark"])
 	MeshKit.box(self, "TorSignAccent", Vector3(0.09, 0.07, 5.2), Vector3(-0.42, 4.5, DOOR_Z), _mats["yellow"])
-	MeshKit.label(self, "TorSignText", "WARENHALLE 2  ·  ANLIEFERUNG", Vector3(-0.48, 5.05, DOOR_Z), 0.0085, 64, Color("eef2f6"), Vector3(0, -90, 0))
+	MeshKit.sign_label(self, "TorSignText", "WARENHALLE 2  ·  ANLIEFERUNG", Vector3(-0.48, 5.05, DOOR_Z), 4.8, 0.0085, 64, Color("eef2f6"), Vector3(0, -90, 0))
 
 
 func _build_door() -> void:
@@ -297,7 +304,7 @@ func _build_door() -> void:
 	for i in 6:
 		MeshKit.box(_door_node, "PanelSlat", Vector3(0.04, 0.05, DOOR_HALF * 2.0 - 0.1), Vector3(-0.05, 0.55 + float(i) * 0.48, 0), _mats["steel_dark"], Vector3.ZERO, false)
 	MeshKit.box(_door_node, "PanelHazard", Vector3(0.12, 0.26, DOOR_HALF * 2.0), Vector3(0, 0.15, 0), _mats["hazard"], Vector3.ZERO, false)
-	MeshKit.label(_door_node, "PanelLabel", "TOR 2", Vector3(-0.058, 2.35, 0), 0.008, 64, Color("eef2f6"), Vector3(0, -90, 0))
+	MeshKit.sign_label(_door_node, "PanelLabel", "TOR 2", Vector3(-0.076, 2.35, 0), 2.6, 0.008, 64, Color("eef2f6"), Vector3(0, -90, 0))
 	# Kollision des Tores
 	_door_body = MeshKit.static_box(self, "DoorCollider", Vector3(0.3, DOOR_H, DOOR_HALF * 2.0), Vector3(-0.05, 0.02 + DOOR_H * 0.5, z))
 	# Steuerung aussen neben dem Tor
@@ -357,11 +364,17 @@ func _build_rack_row(row_name: String, zc: float) -> void:
 		for b in bays:
 			var xc := RACK_X0 + bay_w * (float(b) + 0.5)
 			MeshKit.box(row, "Deck", Vector3(bay_w - 0.14, 0.045, depth - 0.14), Vector3(xc, lvl, zc), deck_m)
-	# Schild ueber dem Regal (zeigt zur freien Gasse im Sueden)
-	var sign_x: float = (RACK_X0 + RACK_X1) * 0.5
+	# Schild ueber dem Regal (zeigt zur freien Gasse im Sueden). Je Reihe in x
+	# versetzt, damit sich die Schilder aus der Zuschauerperspektive nicht ueberlagern.
 	var sign_z := zc + depth * 0.5 + 0.05
+	var sign_shift := 0.0
+	if row_name == "D":
+		sign_shift = 4.0
+	elif row_name == "F":
+		sign_shift = -4.0
+	var sign_x: float = (RACK_X0 + RACK_X1) * 0.5 + sign_shift
 	MeshKit.box(row, "SignPlate", Vector3(2.6, 0.62, 0.07), Vector3(sign_x, h + 0.16, sign_z), _mats["sign_blue"])
-	MeshKit.label(row, "SignLabel", "REGAL %s" % row_name, Vector3(sign_x, h + 0.16, sign_z + 0.045), 0.0095, 64, Color("eef2f6"))
+	MeshKit.sign_label(row, "SignLabel", "REGAL %s" % row_name, Vector3(sign_x, h + 0.16, sign_z + 0.045), 2.3, 0.0095, 64, Color("eef2f6"))
 	MeshKit.static_box(self, "RackCollider%s" % row_name, Vector3(RACK_X1 - RACK_X0 + 0.35, h, depth + 0.14), Vector3((RACK_X0 + RACK_X1) * 0.5, h * 0.5, zc))
 	# Kartons (nur Optik) auf den Decks
 	var card_mats: Array = [_mats["card_a"], _mats["card_b"], _mats["card_c"]]
@@ -410,13 +423,13 @@ func _build_yard() -> void:
 		var x := -30.5 + float(i) * 4.1
 		MeshKit.box(self, "FencePostN", Vector3(0.16, 2.8, 0.16), Vector3(x, 1.4, -14.0), dark)
 		MeshKit.box(self, "FencePostS", Vector3(0.16, 2.8, 0.16), Vector3(x, 1.4, 14.0), dark)
-	# Gittertor im Sueden (nur Optik)
-	MeshKit.box(self, "YardGateSign", Vector3(4.2, 0.7, 0.1), Vector3(-9.0, 3.05, 13.95), _mats["sign_dark"])
-	MeshKit.label(self, "YardGateLabel", "WARENHOF  ·  ANLIEFERUNG", Vector3(-9.0, 3.07, 13.89), 0.008, 64, Color("eef2f6"), Vector3(0, 180, 0))
+	# Gittertor im Sueden (nur Optik): Schild mittig zwischen den Pfosten
+	MeshKit.box(self, "YardGateSign", Vector3(3.8, 0.7, 0.1), Vector3(-7.95, 3.05, 13.94), _mats["sign_dark"])
+	MeshKit.sign_label(self, "YardGateLabel", "WARENHOF  ·  ANLIEFERUNG", Vector3(-7.95, 3.07, 13.88), 3.4, 0.008, 64, Color("eef2f6"), Vector3(0, 180, 0))
 	# Gitterboxen, Paletten, Kegel
 	_build_crate(-27.5, -6.5, 0.0)
 	_build_crate(-26.4, -7.0, 20.0)
-	_build_crate(-27.1, -7.5, 0.0, 1.05)
+	_build_crate(-27.5, -6.5, 0.0, 0.95)
 	_add_pallet_stack(-13.0, -10.8, 0.0)
 	_add_pallet_stack(-12.0, -11.4, 0.0)
 	_add_pallet_stack(-24.5, 11.2, 0.0)
@@ -594,7 +607,7 @@ func _build_markings() -> void:
 	MeshKit.box(self, "YardLaneA", Vector3(15.0, frame, 0.12), Vector3(-8.5, y, 4.2), yellow, Vector3.ZERO, false)
 	MeshKit.box(self, "YardLaneB", Vector3(15.0, frame, 0.12), Vector3(-8.5, y, 7.4), yellow, Vector3.ZERO, false)
 	MeshKit.box(self, "YardLaneC", Vector3(0.12, frame, 3.2), Vector3(-1.0, y, 5.8), yellow, Vector3.ZERO, false)
-	MeshKit.floor_label(self, "YardLabel", "HOF  ·  ANLIEFERUNG", Vector2(-12.0, 1.0), 0.014, 0.0056, 64, Color(1.0, 0.9, 0.62, 0.55))
+	MeshKit.floor_label(self, "YardLabel", "HOF  ·  ANLIEFERUNG", Vector2(-12.0, 1.0), 0.014, 0.0056, 64, Color(0.94, 0.56, 0.08, 0.85))
 	# Torsteuerung
 	MeshKit.floor_label(self, "CtrlFloorLabel", "TÜRSTEUERUNG", Vector2(-1.7, DOOR_CTRL.y), 0.013, 0.0048, 64, Color(1.0, 0.86, 0.45, 0.85))
 	# Innere Hauptgasse (Sueden) und Quergasse (Osten)
@@ -602,18 +615,19 @@ func _build_markings() -> void:
 	MeshKit.box(self, "LaneS2", Vector3(24.0, frame, 0.12), Vector3(12.0, y, 11.6), yellow, Vector3.ZERO, false)
 	MeshKit.box(self, "LaneE1", Vector3(0.12, frame, 17.0), Vector3(16.6, y, 0.2), yellow, Vector3.ZERO, false)
 	MeshKit.box(self, "LaneE2", Vector3(0.12, frame, 17.0), Vector3(24.4, y, 0.2), yellow, Vector3.ZERO, false)
-	MeshKit.floor_label(self, "AisleLabel", "HAUPTGASSE  →  ABLAGEWEG", Vector2(9.5, 10.6), 0.014, 0.0056, 64, Color(1.0, 0.9, 0.6, 0.55))
+	MeshKit.floor_label(self, "AisleLabel", "HAUPTGASSE  →  ABLAGEWEG", Vector2(9.5, 10.6), 0.014, 0.0056, 64, Color(0.94, 0.56, 0.08, 0.85))
 	# Zielzone
 	var gh := goal_visual_half
 	var gc := Vector2(goal_center.x, goal_center.z)
 	var haz: Material = _mats["hazard"]
 	for s in [-1.0, 1.0]:
 		MeshKit.box(self, "GoalBorderX", Vector3(gh * 2.0 + 0.18, 0.014, 0.18), Vector3(gc.x, 0.010, gc.y + s * gh), haz, Vector3.ZERO, false)
-		MeshKit.box(self, "GoalBorderZ", Vector3(0.18, 0.014, gh * 2.0 + 0.18), Vector3(gc.x + s * gh, 0.010, gc.y), haz, Vector3(0, 90, 0), false)
+		# Die langen Boxen zeigen schon in z-Richtung; keine Drehung um 90 Grad.
+		MeshKit.box(self, "GoalBorderZ", Vector3(0.18, 0.012, gh * 2.0 + 0.18), Vector3(gc.x + s * gh, 0.008, gc.y), haz, Vector3.ZERO, false)
 	var fill_mat := MeshKit.glass(Color(1.0, 0.78, 0.28), Color.BLACK, 0.0, 0.10)
 	MeshKit.quad(self, "GoalFill", Vector2(gh * 2.0 - 0.2, gh * 2.0 - 0.2), Vector3(gc.x, 0.005, gc.y), fill_mat, Vector3(-90, 0, 0))
-	MeshKit.floor_label(self, "GoalLabel", "ABLAGEWEG", Vector2(gc.x, gc.y + 0.95), 0.015, 0.0052, 64, Color(1.0, 0.93, 0.72, 0.9))
-	MeshKit.floor_label(self, "GoalLabel2", "ZIEL", Vector2(gc.x, gc.y - 0.85), 0.015, 0.0068, 64, Color(1.0, 0.86, 0.45, 0.55))
+	MeshKit.floor_label(self, "GoalLabel", "ABLAGEWEG", Vector2(gc.x, gc.y + 0.95), 0.015, 0.0052, 64, Color(0.94, 0.56, 0.08, 0.95))
+	MeshKit.floor_label(self, "GoalLabel2", "ZIEL", Vector2(gc.x, gc.y - 0.85), 0.015, 0.0068, 64, Color(0.94, 0.56, 0.08, 0.85))
 	# Schwebender Zielmarker
 	_goal_marker = Node3D.new()
 	_goal_marker.name = "GoalMarker"

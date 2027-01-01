@@ -197,7 +197,7 @@ func _build() -> void:
 	quit_btn.pressed.connect(func(): quit_requested.emit())
 	vbox.add_child(quit_btn)
 
-	var version := UI.make_label("v0.3.1  ·  Godot 4.8  ·  Groq API", 12, Color(0.62, 0.7, 0.79, 0.7))
+	var version := UI.make_label("v0.3.2  ·  Godot 4.8  ·  Groq API", 12, Color(0.62, 0.7, 0.79, 0.7))
 	version.anchor_left = 1.0
 	version.anchor_right = 1.0
 	version.anchor_top = 1.0

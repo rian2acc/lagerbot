@@ -57,13 +57,15 @@ func _build_visuals() -> void:
 	MeshKit.box(body, "StrapL", Vector3(0.035, size.y + 0.012, size.z + 0.012), Vector3(-0.12, 0, 0), strap, Vector3.ZERO, false)
 	MeshKit.box(body, "StrapR", Vector3(0.035, size.y + 0.012, size.z + 0.012), Vector3(0.12, 0, 0), strap, Vector3.ZERO, false)
 
-	# Beschriftungen (an der Anfahrtseite -X und an der Suedseite +Z)
+	# Beschriftungen (an der Anfahrtseite -X und an der Suedseite +Z).
+	# Die Etiketten liegen knapp vor den Umreifungsbaendern, damit die
+	# Baender den Text nicht verdecken, und werden auf die Flaeche begrenzt.
 	var ink := Color("2b1d10")
 	var red := Color("b3261e")
-	MeshKit.label(body, "LabelWest", package_id, Vector3(-size.x * 0.5 - 0.004, 0.02, 0), 0.0017, 64, ink, Vector3(0, -90, 0))
-	MeshKit.label(body, "LabelSouth", package_id, Vector3(0, 0.02, size.z * 0.5 + 0.004), 0.0015, 64, ink, Vector3.ZERO)
-	MeshKit.label(body, "LabelEast", "FRAGIL", Vector3(size.x * 0.5 + 0.004, 0.02, 0), 0.0016, 64, red, Vector3(0, 90, 0))
-	MeshKit.label(body, "LabelNorth", "FRAGIL", Vector3(0, 0.02, -size.z * 0.5 - 0.004), 0.0016, 64, red, Vector3(0, 180, 0))
+	MeshKit.sign_label(body, "LabelWest", package_id, Vector3(-size.x * 0.5 - 0.006, 0.02, 0), size.z - 0.05, 0.0018, 64, ink, Vector3(0, -90, 0))
+	MeshKit.sign_label(body, "LabelSouth", package_id, Vector3(0, 0.02, size.z * 0.5 + 0.008), size.x - 0.08, 0.0018, 64, ink, Vector3.ZERO)
+	MeshKit.sign_label(body, "LabelEast", "FRAGIL", Vector3(size.x * 0.5 + 0.006, 0.02, 0), size.z - 0.05, 0.0017, 64, red, Vector3(0, 90, 0))
+	MeshKit.sign_label(body, "LabelNorth", "FRAGIL", Vector3(0, 0.02, -size.z * 0.5 - 0.008), size.x - 0.08, 0.0018, 64, red, Vector3(0, 180, 0))
 
 	# Schwebender Markierungspfeil ueber dem Auftragspaket
 	marker = Node3D.new()

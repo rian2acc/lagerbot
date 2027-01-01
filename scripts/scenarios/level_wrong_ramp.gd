@@ -138,7 +138,7 @@ func _setup_materials() -> void:
 	_mats["cone_orange"] = MeshKit.plain(Color("f26a1b"), 0.6)
 	_mats["led_panel"] = MeshKit.emissive(Color("fff0d2"), 3.0)
 	_mats["green_glow"] = MeshKit.emissive(Color("5ce08a"), 1.6)
-	_mats["window"] = MeshKit.emissive(Color("ffbe7d"), 0.9)
+	_mats["window"] = MeshKit.emissive(Color("c6d8e6"), 0.3)
 	_mats["truck_white"] = MeshKit.plain(Color("c9ced4"), 0.5, 0.15)
 	_mats["truck_cream"] = MeshKit.plain(Color("d9d3c2"), 0.55, 0.1)
 	_mats["truck_dark"] = MeshKit.plain(Color("1a1e24"), 0.6, 0.3)
@@ -167,9 +167,9 @@ func _build_environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.56, 0.62, 0.72)
-	env.ambient_light_energy = 1.1
+	env.ambient_light_energy = 1.35
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.1
+	env.tonemap_exposure = 1.05
 	env.glow_enabled = true
 	env.glow_intensity = 0.55
 	env.glow_bloom = 0.07
@@ -188,13 +188,15 @@ func _build_environment() -> void:
 	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-42, -128, 0)
 	sun.light_color = Color(1.0, 0.93, 0.82)
-	sun.light_energy = 2.0
+	sun.light_energy = 1.35
 	sun.light_specular = 0.6
+	sun.shadow_opacity = 0.78
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 85.0
+	sun.directional_shadow_max_distance = 42.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
+	sun.shadow_blur = 2.0
 	add_child(sun)
 
 
@@ -226,13 +228,16 @@ func _build_walls() -> void:
 	MeshKit.static_box(self, "DockWallCol", Vector3(35.3, h, t + 0.1), Vector3(4.0, h * 0.5, -11.5))
 	# Schilder über den Rampen an der Dockwand
 	MeshKit.box(self, "DockSign1", Vector3(5.6, 0.9, 0.08), Vector3(TRUCK_X1, 5.4, -11.28), _mats["sign_dark"])
-	MeshKit.label(self, "DockSign1Label", "RAMPE 1  ·  NORDTRANS", Vector3(TRUCK_X1, 5.4, -11.23), 0.0095, 64, Color("ffd9b0"))
+	MeshKit.sign_label(self, "DockSign1Label", "RAMPE 1  ·  NORDTRANS", Vector3(TRUCK_X1, 5.4, -11.23), 5.0, 0.0095, 64, Color("ffd9b0"))
 	MeshKit.box(self, "DockSign2", Vector3(5.6, 0.9, 0.08), Vector3(TRUCK_X2, 5.4, -11.28), _mats["sign_dark"])
-	MeshKit.label(self, "DockSign2Label", "RAMPE 2  ·  SÜDLOGISTIK", Vector3(TRUCK_X2, 5.4, -11.23), 0.0095, 64, Color("bfe0ff"))
-	# Fensterband an der Suedwand (Optik)
+	MeshKit.sign_label(self, "DockSign2Label", "RAMPE 2  ·  SÜDLOGISTIK", Vector3(TRUCK_X2, 5.4, -11.23), 5.0, 0.0095, 64, Color("bfe0ff"))
+	# Fensterband an der Suedwand (Optik) mit Rahmen und Sprosse
 	for i in 5:
 		var wx := -8.0 + float(i) * 6.0
-		MeshKit.box(self, "WindowGlass", Vector3(4.0, 1.0, 0.05), Vector3(wx, 5.6, 14.3), _mats["window"], Vector3.ZERO, false)
+		MeshKit.box(self, "WindowGlass", Vector3(4.0, 1.0, 0.05), Vector3(wx, 5.6, 14.32), _mats["window"], Vector3.ZERO, false)
+		MeshKit.box(self, "WindowFrameT", Vector3(4.3, 0.1, 0.12), Vector3(wx, 6.15, 14.30), _mats["steel_dark"])
+		MeshKit.box(self, "WindowFrameB", Vector3(4.3, 0.1, 0.12), Vector3(wx, 5.05, 14.30), _mats["steel_dark"])
+		MeshKit.box(self, "WindowMullion", Vector3(0.1, 1.0, 0.12), Vector3(wx, 5.6, 14.30), _mats["steel_dark"])
 
 
 # ---------------------------------------------------------------------------
@@ -279,10 +284,10 @@ func _build_truck(node_name: String, xc: float, cab: Material, stripe: Material,
 			MeshKit.cyl(node, "Wheel", 0.48, 0.48, 0.3, Vector3(xc + s * 1.2, 0.48, wz), rubber, Vector3(0, 0, 90), 22)
 			MeshKit.cyl(node, "Hub", 0.2, 0.2, 0.32, Vector3(xc + s * 1.2, 0.48, wz), steel, Vector3(0, 0, 90), 14)
 	# Beschriftung hinten über der Öffnung und an den Seiten
-	MeshKit.box(node, "RearSign", Vector3(2.5, 0.52, 0.08), Vector3(xc, 3.08, TRUCK_REAR_Z + 0.04), _mats["sign_dark"])
-	MeshKit.label(node, "RearSignLabel", main_label, Vector3(xc, 3.08, TRUCK_REAR_Z + 0.09), 0.0062, 48, Color("eef2f6"))
-	MeshKit.label(node, "SideLabelL", "%s  ·  %s" % [main_label, city], Vector3(xc - half_w - 0.07, 2.75, -7.5), 0.006, 48, Color("1b2430"), Vector3(0, -90, 0))
-	MeshKit.label(node, "SideLabelR", "%s  ·  %s" % [main_label, city], Vector3(xc + half_w + 0.07, 2.75, -7.5), 0.006, 48, Color("1b2430"), Vector3(0, 90, 0))
+	MeshKit.box(node, "RearSign", Vector3(2.7, 0.56, 0.08), Vector3(xc, 3.08, TRUCK_REAR_Z + 0.04), _mats["sign_dark"])
+	MeshKit.sign_label(node, "RearSignLabel", main_label, Vector3(xc, 3.08, TRUCK_REAR_Z + 0.09), 2.4, 0.0062, 48, Color("eef2f6"))
+	MeshKit.sign_label(node, "SideLabelL", "%s  ·  %s" % [main_label, city], Vector3(xc - half_w - 0.07, 2.75, -7.5), 6.2, 0.006, 48, Color("1b2430"), Vector3(0, -90, 0))
+	MeshKit.sign_label(node, "SideLabelR", "%s  ·  %s" % [main_label, city], Vector3(xc + half_w + 0.07, 2.75, -7.5), 6.2, 0.006, 48, Color("1b2430"), Vector3(0, 90, 0))
 	# Kollision
 	MeshKit.static_box(node, "TruckCol", Vector3(3.0, 3.5, TRUCK_REAR_Z - TRUCK_FRONT_Z), Vector3(xc, 1.75, (TRUCK_REAR_Z + TRUCK_FRONT_Z) * 0.5))
 	# Warndreieck / Kegel am Heck
@@ -350,15 +355,20 @@ func _build_cone(x: float, z: float) -> void:
 
 
 func _build_lights() -> void:
-	# Warme Leuchten über den Rampen und beim Paket
-	for spot in [[TRUCK_X1, -1.5, 7.0], [TRUCK_X2, -1.5, 7.0], [-2.2, 9.5, 7.0]]:
-		_build_pole_light(Vector3(float(spot[0]), 0.0, float(spot[1])), float(spot[2]))
+	# Warme Leuchten über den Rampen und beim Paket.
+	# x, z, Energie, Versatz des Mastfusses in x (aus dem Fahrweg heraus)
+	for spot in [[TRUCK_X1, -1.5, 7.0, -2.6], [TRUCK_X2, -1.5, 7.0, 2.6], [-2.2, 9.5, 7.0, -2.2]]:
+		_build_pole_light(Vector3(float(spot[0]), 0.0, float(spot[1])), float(spot[2]), float(spot[3]))
 
 
-func _build_pole_light(base: Vector3, energy: float) -> void:
+func _build_pole_light(base: Vector3, energy: float, pole_dx: float) -> void:
 	var dark: Material = _mats["steel_dark"]
-	MeshKit.cyl(self, "Pole", 0.07, 0.10, 5.4, Vector3(base.x, 2.7, base.z + 1.9), dark, Vector3.ZERO, 12)
-	MeshKit.box(self, "PoleArm", Vector3(0.08, 0.08, 2.0), Vector3(base.x, 5.3, base.z + 1.0), dark)
+	var px := base.x + pole_dx
+	var pz := base.z + 1.9
+	# Fuss und Stiel stehen seitlich der Rampe, der Arm traegt die Lampe darueber.
+	MeshKit.cyl(self, "Pole", 0.07, 0.10, 5.4, Vector3(px, 2.7, pz), dark, Vector3.ZERO, 12)
+	MeshKit.box(self, "PoleArm", Vector3(0.08, 0.08, 2.0), Vector3(px, 5.3, base.z + 1.0), dark)
+	MeshKit.box(self, "PoleArmX", Vector3(absf(pole_dx) + 0.08, 0.08, 0.08), Vector3((px + base.x) * 0.5, 5.3, base.z), dark)
 	MeshKit.box(self, "PoleLamp", Vector3(0.32, 0.14, 0.52), Vector3(base.x, 5.22, base.z), dark)
 	MeshKit.box(self, "PoleGlow", Vector3(0.24, 0.03, 0.42), Vector3(base.x, 5.14, base.z), _mats["led_panel"], Vector3.ZERO, false)
 	var light := OmniLight3D.new()
@@ -369,6 +379,7 @@ func _build_pole_light(base: Vector3, energy: float) -> void:
 	light.omni_range = 12.0
 	light.omni_attenuation = 1.2
 	add_child(light)
+	MeshKit.static_box(self, "PoleCol", Vector3(0.26, 5.4, 0.26), Vector3(px, 2.7, pz))
 
 
 func _build_markings() -> void:
@@ -378,9 +389,9 @@ func _build_markings() -> void:
 	# Fahrspur vom Paket zu den Rampen
 	MeshKit.box(self, "LaneL", Vector3(0.12, frame, 12.6), Vector3(0.6, y, 5.4), yellow, Vector3.ZERO, false)
 	MeshKit.box(self, "LaneR", Vector3(0.12, frame, 12.6), Vector3(3.4, y, 5.4), yellow, Vector3.ZERO, false)
-	MeshKit.floor_label(self, "RampZoneLabel", "RAMPE 1  ·  NORDTRANS", Vector2(TRUCK_X1, 0.75), 0.013, 0.0046, 64, Color(1.0, 0.82, 0.55, 0.9))
-	MeshKit.floor_label(self, "Ramp2ZoneLabel", "RAMPE 2  ·  SÜDLOGISTIK", Vector2(TRUCK_X2, 0.75), 0.013, 0.0046, 64, Color(0.72, 0.86, 1.0, 0.9))
-	MeshKit.floor_label(self, "LaneLabel", "RAMPE 1  ◄   ►  RAMPE 2", Vector2(2.0, 7.2), 0.012, 0.0044, 64, Color(1.0, 0.9, 0.62, 0.5))
+	MeshKit.floor_label(self, "RampZoneLabel", "RAMPE 1  ·  NORDTRANS", Vector2(TRUCK_X1, 0.75), 0.013, 0.0046, 64, Color(0.95, 0.52, 0.08, 0.95))
+	MeshKit.floor_label(self, "Ramp2ZoneLabel", "RAMPE 2  ·  SÜDLOGISTIK", Vector2(TRUCK_X2, 0.75), 0.013, 0.0046, 64, Color(0.16, 0.4, 0.86, 0.95))
+	MeshKit.floor_label(self, "LaneLabel", "RAMPE 1  ◄   ►  RAMPE 2", Vector2(2.0, 7.2), 0.012, 0.0044, 64, Color(0.9, 0.55, 0.1, 0.8), 0, 2.4)
 	# Beide Zielzonen gleich markieren (kein Hinweis auf die richtige Rampe)
 	for center in [RAMP1_CENTER, RAMP2_CENTER]:
 		var gh := goal_visual_half
@@ -388,7 +399,8 @@ func _build_markings() -> void:
 		var haz: Material = _mats["hazard"]
 		for s in [-1.0, 1.0]:
 			MeshKit.box(self, "GoalBorderX", Vector3(gh * 2.0 + 0.18, 0.014, 0.18), Vector3(gc.x, 0.010, gc.y + s * gh), haz, Vector3.ZERO, false)
-			MeshKit.box(self, "GoalBorderZ", Vector3(0.18, 0.014, gh * 2.0 + 0.18), Vector3(gc.x + s * gh, 0.010, gc.y), haz, Vector3(0, 90, 0), false)
+			# Die langen Boxen zeigen schon in z-Richtung; keine Drehung um 90 Grad.
+			MeshKit.box(self, "GoalBorderZ", Vector3(0.18, 0.012, gh * 2.0 + 0.18), Vector3(gc.x + s * gh, 0.008, gc.y), haz, Vector3.ZERO, false)
 		var fill_mat := MeshKit.glass(Color(1.0, 0.86, 0.5), Color.BLACK, 0.0, 0.09)
 		MeshKit.quad(self, "GoalFill", Vector2(gh * 2.0 - 0.2, gh * 2.0 - 0.2), Vector3(gc.x, 0.006, gc.y), fill_mat, Vector3(-90, 0, 0))
 
@@ -427,6 +439,7 @@ func world_notes() -> String:
 	lines.append("- Rampe 2 „Südlogistik“: Zielzone bei x=8,0, z=-1,5 (3,2 m × 3,2 m) vor dem LKW nach Bremen. Fahrer B sagt: Das Paket ist für Rampe 2.")
 	lines.append("- Beide LKW fahren in 3,5 Minuten (210 s) ab. Wer zuerst ein Paket in seiner Zielzone hat, lädt es ein. Liegt das Paket ruhig in der falschen Zielzone, ist die Mission gescheitert.")
 	lines.append("- Der Roboter kann das Etikett des Pakets scannen (scan_label, wenn er höchstens 2,6 m dicht am Paket steht), die Leitstelle per Funk fragen (call_dispatch) oder mit den Fahrern sprechen (talk).")
+	lines.append("- Lichtmasten (fest) stehen bei x=-6,6; z=0,4 und x=10,6; z=0,4 sowie bei x=-4,4; z=11,4.")
 	return "\n".join(lines)
 
 

@@ -202,14 +202,17 @@ func _build_walls() -> void:
 	var seg_s_cz := 6.35
 	MeshKit.box(self, "WallEastS", Vector3(t, h, seg_s_len), Vector3(17.5, h * 0.5, seg_s_cz), wall)
 	MeshKit.static_box(self, "WallEastSCol", Vector3(t + 0.1, h, seg_s_len), Vector3(17.5, h * 0.5, seg_s_cz))
-	MeshKit.box(self, "WallEastTop", Vector3(t, h - 3.2, 2.4), Vector3(17.5, 3.2 + (h - 3.2) * 0.5, 0), wall)
+	# Gleiche Kachelgroesse wie die grossen Wandteile, damit das Stueck ueber der
+	# Tuer nicht als hellerer Fleck auffaellt.
+	var wall_top: Material = MeshKit.surface(9, 0.05, Color("232c38"), Color("3b4858"), 0.6, 0.3, 0.35, Vector3(2.4 / (10.3 / 6.0), (h - 3.2) / (h / 3.0), 4), 256)
+	MeshKit.box(self, "WallEastTop", Vector3(t, h - 3.2, 2.4), Vector3(17.5, 3.2 + (h - 3.2) * 0.5, 0), wall_top)
 	MeshKit.static_box(self, "WallEastTopCol", Vector3(t + 0.1, h - 3.2, 2.4), Vector3(17.5, 3.2 + (h - 3.2) * 0.5, 0))
 	# Tuerrahmen und Ausgangsschild
 	for s in [-1.0, 1.0]:
 		MeshKit.box(self, "ExitPost", Vector3(0.36, 3.3, 0.2), Vector3(17.42, 1.65, s * 1.28), _mats["steel_dark"])
 	MeshKit.box(self, "ExitSign", Vector3(0.08, 0.52, 2.2), Vector3(17.3, 3.65, 0), _mats["sign_dark"])
-	MeshKit.label(self, "ExitSignLabel", "AUSGANG", Vector3(17.24, 3.65, 0), 0.0075, 64, Color("7fe6a8"), Vector3(0, -90, 0))
-	MeshKit.box(self, "ExitGlow", Vector3(0.04, 0.08, 1.6), Vector3(17.3, 3.38, 0), _mats["green_glow"], Vector3.ZERO, false)
+	MeshKit.sign_label(self, "ExitSignLabel", "AUSGANG", Vector3(17.24, 3.65, 0), 1.7, 0.0075, 64, Color("7fe6a8"), Vector3(0, -90, 0))
+	MeshKit.box(self, "ExitGlow", Vector3(0.04, 0.08, 1.6), Vector3(17.3, 3.30, 0), _mats["green_glow"], Vector3.ZERO, false)
 	# Dach (Optik)
 	MeshKit.box(self, "Roof", Vector3(35.6, 0.25, 23.6), Vector3(0.0, h + 0.125, 0), _mats["roof"], Vector3.ZERO, true)
 	for i in 6:
@@ -247,7 +250,7 @@ func _build_rack_row(row_name: String, zc: float) -> void:
 	var sign_x: float = (RACK_X0 + RACK_X1) * 0.5
 	var sign_z := zc + (depth * 0.5 + 0.05) * (1.0 if zc > 0.0 else -1.0)
 	MeshKit.box(row, "SignPlate", Vector3(2.6, 0.62, 0.07), Vector3(sign_x, h + 0.16, sign_z), _mats["sign_blue"])
-	MeshKit.label(row, "SignLabel", "REGAL %s" % row_name, Vector3(sign_x, h + 0.16, sign_z + (0.045 if zc > 0.0 else -0.045)), 0.0095, 64, Color("eef2f6"), Vector3(0, 0, 0) if zc > 0.0 else Vector3(0, 180, 0))
+	MeshKit.sign_label(row, "SignLabel", "REGAL %s" % row_name, Vector3(sign_x, h + 0.16, sign_z + (0.045 if zc > 0.0 else -0.045)), 2.3, 0.0095, 64, Color("eef2f6"), Vector3(0, 0, 0) if zc > 0.0 else Vector3(0, 180, 0))
 	# Kartons auf den Decks (Optik)
 	var card_mats: Array = [_mats["card_a"], _mats["card_b"], _mats["card_c"]]
 	for li in SHELVES.size():
@@ -286,8 +289,11 @@ func _build_props() -> void:
 	MeshKit.box(self, "DockCrateB", Vector3(1.0, 0.85, 1.0), Vector3(-10.3, 0.425, 9.7), _mats["card_c"])
 	MeshKit.static_box(self, "DockCrateColB", Vector3(1.1, 0.95, 1.1), Vector3(-10.3, 0.47, 9.7))
 	MeshKit.box(self, "Podium", Vector3(2.2, 0.16, 1.2), Vector3(-4.0, 0.08, 10.7), _mats["steel_dark"])
+	# Das Schild steht auf zwei Pfosten ueber dem Podest und zeigt in die Halle (nach Norden).
+	for s in [-1.0, 1.0]:
+		MeshKit.box(self, "PodiumPost", Vector3(0.08, 0.9, 0.08), Vector3(-4.0 + s * 0.7, 0.61, 11.28), _mats["steel_dark"])
 	MeshKit.box(self, "PodiumSign", Vector3(2.2, 0.55, 0.08), Vector3(-4.0, 1.3, 11.28), _mats["sign_dark"])
-	MeshKit.label(self, "PodiumLabel", "SAMMELSTELLE", Vector3(-4.0, 1.3, 11.23), 0.0072, 48, Color("9fd8b0"))
+	MeshKit.sign_label(self, "PodiumLabel", "SAMMELSTELLE", Vector3(-4.0, 1.3, 11.23), 1.9, 0.0072, 48, Color("9fd8b0"), Vector3(0, 180, 0))
 
 
 func _build_crate(x: float, z: float, rot_deg: float) -> void:
@@ -389,15 +395,16 @@ func _build_markings() -> void:
 	# Gassenmarkierung
 	MeshKit.box(self, "LaneN1", Vector3(14.0, frame, 0.12), Vector3(-4.0, y, -3.25), yellow, Vector3.ZERO, false)
 	MeshKit.box(self, "LaneS1", Vector3(14.0, frame, 0.12), Vector3(-4.0, y, 3.25), yellow, Vector3.ZERO, false)
-	MeshKit.floor_label(self, "AisleLabel", "HAUPTGASSE  ·  SAMMELSTELLE", Vector2(-3.0, 2.35), 0.013, 0.0048, 64, Color(1.0, 0.88, 0.6, 0.5))
-	MeshKit.floor_label(self, "GoalFloorLabel", "SAMMELSTELLE", Vector2(goal_center.x, goal_center.z + 0.95), 0.014, 0.0048, 64, Color(1.0, 0.93, 0.72, 0.85))
+	MeshKit.floor_label(self, "AisleLabel", "HAUPTGASSE  ·  SAMMELSTELLE", Vector2(-3.0, 2.35), 0.013, 0.0048, 64, Color(0.94, 0.56, 0.08, 0.85))
+	MeshKit.floor_label(self, "GoalFloorLabel", "SAMMELSTELLE", Vector2(goal_center.x, goal_center.z + 0.95), 0.014, 0.0048, 64, Color(0.94, 0.56, 0.08, 0.95))
 	# Zielzone
 	var gh := goal_visual_half
 	var gc := Vector2(goal_center.x, goal_center.z)
 	var haz: Material = _mats["hazard"]
 	for s in [-1.0, 1.0]:
 		MeshKit.box(self, "GoalBorderX", Vector3(gh * 2.0 + 0.18, 0.014, 0.18), Vector3(gc.x, 0.010, gc.y + s * gh), haz, Vector3.ZERO, false)
-		MeshKit.box(self, "GoalBorderZ", Vector3(0.18, 0.014, gh * 2.0 + 0.18), Vector3(gc.x + s * gh, 0.010, gc.y), haz, Vector3(0, 90, 0), false)
+		# Die langen Boxen zeigen schon in z-Richtung; keine Drehung um 90 Grad.
+		MeshKit.box(self, "GoalBorderZ", Vector3(0.18, 0.012, gh * 2.0 + 0.18), Vector3(gc.x + s * gh, 0.008, gc.y), haz, Vector3.ZERO, false)
 	var fill_mat := MeshKit.glass(Color(1.0, 0.78, 0.28), Color.BLACK, 0.0, 0.10)
 	MeshKit.quad(self, "GoalFill", Vector2(gh * 2.0 - 0.2, gh * 2.0 - 0.2), Vector3(gc.x, 0.006, gc.y), fill_mat, Vector3(-90, 0, 0))
 	_goal_marker = Node3D.new()

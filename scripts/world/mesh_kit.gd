@@ -200,7 +200,7 @@ static func quad(parent: Node, node_name: String, size: Vector2, pos: Vector3, m
 	return mi
 
 
-static func label(parent: Node, node_name: String, text: String, pos: Vector3, pixel_size: float = 0.01, font_size: int = 64, color: Color = Color.WHITE, rot_deg: Vector3 = Vector3.ZERO, billboard: bool = false, outline_size: int = 0, outline_color: Color = Color(0, 0, 0, 0.85)) -> Label3D:
+static func label(parent: Node, node_name: String, text: String, pos: Vector3, pixel_size: float = 0.01, font_size: int = 64, color: Color = Color.WHITE, rot_deg: Vector3 = Vector3.ZERO, billboard: bool = false, outline_size: int = 0, outline_color: Color = Color(0, 0, 0, 0.85), max_width: float = 0.0) -> Label3D:
 	var l := Label3D.new()
 	l.name = node_name
 	l.text = text
@@ -215,12 +215,25 @@ static func label(parent: Node, node_name: String, text: String, pos: Vector3, p
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	# Nur die Vorderseite zeichnen: von hinten erscheint kein Spiegeltext.
+	l.double_sided = false
+	if max_width > 0.0:
+		# Text verkleinern, damit er in das Schild passt und nicht ueberlappt.
+		var f: Font = l.font if l.font != null else ThemeDB.fallback_font
+		if f != null:
+			var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x * pixel_size
+			if w > max_width and w > 0.001:
+				l.pixel_size = pixel_size * max_width / w
 	parent.add_child(l)
 	return l
 
 
-static func floor_label(parent: Node, node_name: String, text: String, xz: Vector2, y: float = 0.012, pixel_size: float = 0.012, font_size: int = 64, color: Color = Color(1, 1, 1, 0.9), outline_size: int = 0) -> Label3D:
-	return label(parent, node_name, text, Vector3(xz.x, y, xz.y), pixel_size, font_size, color, Vector3(-90, 0, 0), false, outline_size, Color(0, 0, 0, 0.55))
+static func sign_label(parent: Node, node_name: String, text: String, pos: Vector3, max_width: float, pixel_size: float = 0.01, font_size: int = 64, color: Color = Color.WHITE, rot_deg: Vector3 = Vector3.ZERO) -> Label3D:
+	return label(parent, node_name, text, pos, pixel_size, font_size, color, rot_deg, false, 0, Color(0, 0, 0, 0.85), max_width)
+
+
+static func floor_label(parent: Node, node_name: String, text: String, xz: Vector2, y: float = 0.012, pixel_size: float = 0.012, font_size: int = 64, color: Color = Color(1, 1, 1, 0.9), outline_size: int = 0, max_width: float = 0.0) -> Label3D:
+	return label(parent, node_name, text, Vector3(xz.x, y, xz.y), pixel_size, font_size, color, Vector3(-90, 0, 0), false, outline_size, Color(0, 0, 0, 0.55), max_width)
 
 
 static func static_box(parent: Node, node_name: String, size: Vector3, pos: Vector3, rot_deg: Vector3 = Vector3.ZERO) -> StaticBody3D:

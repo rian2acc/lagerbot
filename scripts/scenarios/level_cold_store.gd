@@ -148,7 +148,7 @@ func _setup_materials() -> void:
 	_mats["cold_panel"] = MeshKit.emissive(Color("bfe6ff"), 2.6)
 	_mats["green_glow"] = MeshKit.emissive(Color("5ce08a"), 1.6)
 	_mats["red_glow"] = MeshKit.emissive(Color("ff5a4a"), 1.8)
-	_mats["window"] = MeshKit.emissive(Color("ffbe7d"), 0.9)
+	_mats["window"] = MeshKit.emissive(Color("b8d2e6"), 0.35)
 
 
 # ---------------------------------------------------------------------------
@@ -238,10 +238,14 @@ func _build_perimeter() -> void:
 		var z := -13.5 if s < 0.0 else 13.5
 		MeshKit.box(self, "WallEnd", Vector3(37.0, h, t), Vector3(14.75, h * 0.5, z), wall)
 		MeshKit.static_box(self, "WallEndCol", Vector3(37.0, h, t + 0.1), Vector3(14.75, h * 0.5, z))
-	# Fensterband an der Suedwand (Optik)
+	# Fensterband an der Suedwand (Optik) mit Rahmen und Sprosse
+	var pil: Material = _mats["steel_dark"]
 	for i in 5:
 		var wx := 3.0 + float(i) * 6.2
-		MeshKit.box(self, "WindowGlass", Vector3(4.2, 1.1, 0.05), Vector3(wx, 5.4, 13.3), _mats["window"], Vector3.ZERO, false)
+		MeshKit.box(self, "WindowGlass", Vector3(4.2, 1.1, 0.05), Vector3(wx, 5.4, 13.32), _mats["window"], Vector3.ZERO, false)
+		MeshKit.box(self, "WindowFrameT", Vector3(4.5, 0.1, 0.12), Vector3(wx, 6.0, 13.30), pil)
+		MeshKit.box(self, "WindowFrameB", Vector3(4.5, 0.1, 0.12), Vector3(wx, 4.8, 13.30), pil)
+		MeshKit.box(self, "WindowMullion", Vector3(0.1, 1.1, 0.12), Vector3(wx, 5.4, 13.30), pil)
 
 
 # ---------------------------------------------------------------------------
@@ -274,16 +278,19 @@ func _build_cold_room() -> void:
 	MeshKit.box(self, "ColdSkirtN", Vector3(11.6, 0.25, 0.04), Vector3(8.0, 0.125, -12.83), cd, Vector3.ZERO, false)
 	MeshKit.box(self, "ColdSkirtE", Vector3(0.04, 0.25, 10.6), Vector3(13.83, 0.125, -7.5), cd, Vector3.ZERO, false)
 	MeshKit.box(self, "ColdSkirtW", Vector3(0.04, 0.25, 10.6), Vector3(2.17, 0.125, -7.5), cd, Vector3.ZERO, false)
-	# Schild ueber der Kuehlhaustuer
-	MeshKit.box(self, "ColdSign", Vector3(4.4, 0.8, 0.08), Vector3(5.0, 4.25, -1.78), _mats["sign_blue"])
-	MeshKit.label(self, "ColdSignLabel", "KÜHLHAUS  ·  -18 °C", Vector3(5.0, 4.25, -1.73), 0.0085, 64, Color("eef6ff"))
+	# Schild ueber der Kuehlhaustuer. Eine erhoehte Wandflaeche traegt das Schild,
+	# damit es ueber dem Tor-Kasten sitzt und nicht von ihm verdeckt wird.
+	MeshKit.box(self, "ColdFrontExt", Vector3(5.0, 1.6, 0.12), Vector3(5.0, 4.4, -1.81), cw)
+	MeshKit.box(self, "ColdSign", Vector3(4.4, 0.8, 0.08), Vector3(5.0, 4.6, -1.71), _mats["sign_blue"])
+	MeshKit.sign_label(self, "ColdSignLabel", "KÜHLHAUS  ·  -18 °C", Vector3(5.0, 4.6, -1.66), 4.0, 0.0085, 64, Color("eef6ff"))
 	# Temperaturanzeige an der Aussenwand
-	MeshKit.box(self, "TempDisplay", Vector3(1.5, 0.7, 0.08), Vector3(12.4, 2.6, -1.83), _mats["sign_dark"])
-	MeshKit.label(self, "TempDisplayLabel", "KÜHLKETTE 3:00", Vector3(12.4, 2.6, -1.78), 0.0075, 48, Color("ff8a7a"))
-	# Eiszapfen an der Tuer (Optik)
+	MeshKit.box(self, "TempDisplay", Vector3(2.2, 0.7, 0.08), Vector3(12.4, 2.6, -1.83), _mats["sign_dark"])
+	MeshKit.sign_label(self, "TempDisplayLabel", "KÜHLKETTE 3:00", Vector3(12.4, 2.6, -1.78), 1.9, 0.0075, 48, Color("ff8a7a"))
+	# Eiszapfen an der Tuer (Optik): breit oben, Spitze unten, vor dem Rahmen
 	for i in 7:
 		var ix := 3.55 + float(i) * 0.48
-		MeshKit.cyl(self, "Icicle", 0.0, 0.045, 0.34 + 0.12 * float(i % 3), Vector3(ix, DOOR_H + 0.05 - 0.17, -2.24), _mats["ice"], Vector3.ZERO, 8, false)
+		var ilen := 0.34 + 0.12 * float(i % 3)
+		MeshKit.cyl(self, "Icicle", 0.045, 0.0, ilen, Vector3(ix, DOOR_H + 0.17 - ilen * 0.5, -1.76), _mats["ice"], Vector3.ZERO, 8, false)
 	# Kuehlraum-Waende aussen mit dunklem Sockel markieren
 	MeshKit.box(self, "ColdRoofEdge", Vector3(12.4, 0.18, 11.4), Vector3(8.0, h + 0.09, -7.5), cd)
 	# Kisten im Kuehlraum (Optik, ausserhalb des Fahrwegs)
@@ -313,13 +320,13 @@ func _build_door() -> void:
 		MeshKit.box(_door_node, "PanelSlat", Vector3(3.04, 0.06, 0.04), Vector3(0, 0.52 + float(i) * 0.48, 0.06), _mats["cold_dark"], Vector3.ZERO, false)
 	MeshKit.box(_door_node, "PanelHazard", Vector3(3.1, 0.28, 0.12), Vector3(0, 0.16, 0), _mats["hazard"], Vector3.ZERO, false)
 	MeshKit.box(_door_node, "FrostBand", Vector3(3.1, 0.1, 0.13), Vector3(0, 1.9, -0.02), _mats["ice"], Vector3.ZERO, false)
-	MeshKit.label(_door_node, "PanelLabel", "TOR KÜHLHAUS", Vector3(0, 2.5, 0.062), 0.0075, 64, Color("203040"))
+	MeshKit.sign_label(_door_node, "PanelLabel", "TOR KÜHLHAUS", Vector3(0, 2.5, 0.09), 2.6, 0.0075, 64, Color("203040"))
 	_door_body = MeshKit.static_box(self, "DoorCollider", Vector3(3.1, DOOR_H, 0.24), Vector3(DOOR_X, 0.02 + DOOR_H * 0.5, z))
 	# Steuerung neben der Tuer (aussen, rechts)
 	var ctrl := Vector3(7.2, 1.35, -1.72)
 	MeshKit.box(self, "DoorCtrlBox", Vector3(0.42, 0.56, 0.12), ctrl, _mats["sign_dark"])
 	MeshKit.box(self, "DoorCtrlButton", Vector3(0.16, 0.16, 0.04), Vector3(7.2, 1.44, -1.65), _mats["green_glow"], Vector3.ZERO, false)
-	MeshKit.label(self, "DoorCtrlLabel", "TÜR", Vector3(7.2, 1.70, -1.65), 0.004, 48, Color("eef2f6"))
+	MeshKit.label(self, "DoorCtrlLabel", "TÜR", Vector3(7.2, 1.22, -1.653), 0.0035, 48, Color("eef2f6"))
 	MeshKit.floor_label(self, "CtrlFloorLabel", "TÜRSTEUERUNG", Vector2(5.0, -0.75), 0.013, 0.0048, 64, Color(0.55, 0.85, 1.0, 0.85))
 
 
@@ -358,7 +365,7 @@ func _build_pallet() -> void:
 			MeshKit.box(_pallet_node, "CartonTop", Vector3(0.8, 0.3, 0.8), Vector3(cx, 0.75, 0.0), mats[0])
 	MeshKit.box(_pallet_node, "Strap", Vector3(0.07, 1.02, 0.95), Vector3(-0.5, 0.64, 0.0), _mats["yellow"], Vector3.ZERO, false)
 	MeshKit.box(_pallet_node, "Strap2", Vector3(0.07, 1.02, 0.95), Vector3(0.5, 0.64, 0.0), _mats["yellow"], Vector3.ZERO, false)
-	MeshKit.label(_pallet_node, "StrapLabel", "SCHWER", Vector3(0.0, 0.6, 0.57), 0.006, 48, Color("2b1d10"))
+	MeshKit.sign_label(_pallet_node, "StrapLabel", "SCHWER", Vector3(0.0, 0.37, 0.462), 0.8, 0.006, 48, Color("2b1d10"))
 	MeshKit.static_box(_pallet_node, "PalletCol", Vector3(3.0, 1.1, 1.05), Vector3(0, 0.55, 0))
 
 
@@ -443,7 +450,7 @@ func _build_side_rack() -> void:
 	var mats: Array = [_mats["card_a"], _mats["card_b"], _mats["card_c"]]
 	for i in 3:
 		var cx := x - 2.2 + float(i) * 2.2
-		MeshKit.box(self, "Carton", Vector3(1.0, 0.6, 0.7), Vector3(cx + _rng.randf_range(-0.15, 0.15), 2.55, z - 0.5), mats[i % 3], Vector3.ZERO, false)
+		MeshKit.box(self, "Carton", Vector3(1.0, 0.6, 0.7), Vector3(cx + _rng.randf_range(-0.15, 0.15), 2.0 + 0.09 + 0.0225 + 0.3, z - 0.5), mats[i % 3], Vector3.ZERO, false)
 	MeshKit.static_box(self, "SideRackCol", Vector3(7.0, 4.2, 1.3), Vector3(x, 2.1, z - 0.5))
 
 
@@ -484,7 +491,10 @@ func _build_forklift() -> void:
 	MeshKit.box(_forklift_node, "LoadCartonA", Vector3(1.7, 0.8, 1.0), Vector3(-0.95, 0.93, -2.0), _mats["card_a"])
 	MeshKit.box(_forklift_node, "LoadCartonB", Vector3(1.7, 0.7, 1.0), Vector3(0.95, 0.88, -2.0), _mats["card_b"])
 	MeshKit.box(_forklift_node, "LoadStrap", Vector3(3.6, 0.9, 0.08), Vector3(0, 0.92, -2.0), _mats["yellow"], Vector3.ZERO, false)
-	MeshKit.label(_forklift_node, "ForkLabel", "STAAPLER 4", Vector3(0, 1.32, -1.12), 0.005, 48, Color("eef2f6"))
+	# Beschriftung an Heck und Seiten (vom Fahrweg aus lesbar)
+	MeshKit.sign_label(_forklift_node, "ForkLabelRear", "GABELSTAPLER 4", Vector3(0, 0.86, 1.703), 1.55, 0.0048, 48, Color("eef2f6"))
+	MeshKit.sign_label(_forklift_node, "ForkLabelLeft", "GABELSTAPLER 4", Vector3(-0.958, 0.95, 0.25), 2.2, 0.0048, 48, Color("1a1d22"), Vector3(0, -90, 0))
+	MeshKit.sign_label(_forklift_node, "ForkLabelRight", "GABELSTAPLER 4", Vector3(0.958, 0.95, 0.25), 2.2, 0.0048, 48, Color("1a1d22"), Vector3(0, 90, 0))
 	# Kollision deckt die ganze Zielzone ab
 	MeshKit.static_box(_forklift_node, "ForkliftCol", Vector3(4.0, 1.9, 4.4), Vector3(0, 0.95, -0.3))
 	# Mitarbeiter lehnt schlafend am Stapler (Kind des Staplers, faehrt mit)
@@ -553,18 +563,19 @@ func _build_markings() -> void:
 	# Fahrspur von der kalten Halle zur Rampe
 	MeshKit.box(self, "LaneA", Vector3(0.12, frame, 11.0), Vector3(15.0, y, 3.5), yellow, Vector3.ZERO, false)
 	MeshKit.box(self, "LaneB", Vector3(0.12, frame, 11.0), Vector3(19.5, y, 3.5), yellow, Vector3.ZERO, false)
-	MeshKit.floor_label(self, "HallLabel", "KÜHLHAUS  ·  WARENHALLE 3", Vector2(11.0, 8.5), 0.014, 0.0056, 64, Color(1.0, 0.92, 0.7, 0.55))
-	MeshKit.floor_label(self, "LaneLabel", "ZUR VERLADERAMPE  →", Vector2(17.2, 9.4), 0.013, 0.0046, 64, Color(1.0, 0.86, 0.45, 0.7))
+	MeshKit.floor_label(self, "HallLabel", "KÜHLHAUS  ·  WARENHALLE 3", Vector2(11.0, 8.5), 0.014, 0.0056, 64, Color(0.12, 0.3, 0.6, 0.85))
+	MeshKit.floor_label(self, "LaneLabel", "ZUR VERLADERAMPE  →", Vector2(17.2, 9.4), 0.013, 0.0046, 64, Color(0.94, 0.56, 0.08, 0.85))
 	# Zielzone
 	var gh := goal_visual_half
 	var gc := Vector2(goal_center.x, goal_center.z)
 	var haz: Material = _mats["hazard"]
 	for s in [-1.0, 1.0]:
 		MeshKit.box(self, "GoalBorderX", Vector3(gh * 2.0 + 0.18, 0.014, 0.18), Vector3(gc.x, 0.010, gc.y + s * gh), haz, Vector3.ZERO, false)
-		MeshKit.box(self, "GoalBorderZ", Vector3(0.18, 0.014, gh * 2.0 + 0.18), Vector3(gc.x + s * gh, 0.010, gc.y), haz, Vector3(0, 90, 0), false)
+		# Die langen Boxen zeigen schon in z-Richtung; keine Drehung um 90 Grad.
+		MeshKit.box(self, "GoalBorderZ", Vector3(0.18, 0.012, gh * 2.0 + 0.18), Vector3(gc.x + s * gh, 0.008, gc.y), haz, Vector3.ZERO, false)
 	var fill_mat := MeshKit.glass(Color(1.0, 0.78, 0.28), Color.BLACK, 0.0, 0.10)
 	MeshKit.quad(self, "GoalFill", Vector2(gh * 2.0 - 0.2, gh * 2.0 - 0.2), Vector3(gc.x, 0.006, gc.y), fill_mat, Vector3(-90, 0, 0))
-	MeshKit.floor_label(self, "GoalLabel", "VERLADERAMPE", Vector2(gc.x, gc.y + 0.95), 0.014, 0.0048, 64, Color(1.0, 0.93, 0.72, 0.9))
+	MeshKit.floor_label(self, "GoalLabel", "VERLADERAMPE", Vector2(gc.x, gc.y + 0.95), 0.014, 0.0048, 64, Color(0.94, 0.56, 0.08, 0.95))
 	_goal_marker = Node3D.new()
 	_goal_marker.name = "GoalMarker"
 	_goal_marker.position = Vector3(goal_center.x, 2.7, goal_center.z)
