@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GODOT_VERSION: 4.8-stable
-      RELEASE_TAG: v0.3.1
+      RELEASE_TAG: v0.3.2
     steps:
       - name: Quellcode holen
         uses: actions/checkout@v4
@@ -59,6 +59,6 @@ jobs:
         run: |
           set -euo pipefail
           gh release view "$RELEASE_TAG" >/dev/null 2>&1 || \
-            gh release create "$RELEASE_TAG" --title "LagerBot v0.3.1 – Windows (64-bit)" \
-              --notes "Fehlerbehebung in Level 2 (Hof & Halle): Der Roboter blieb an der Kante zwischen Hof- und Hallenboden bei x=0 hängen, kurz vor dem Rolltor. Jetzt gibt es einen durchgehenden Boden, damit fährt der Roboter sauber durch das Tor. Außerdem wacht der Roboter bei jedem Fahrbefehl wieder auf. Fünf Level in einem allgemeinen Szenario-System: **Lagerhalle B** (Paket zur Ladestelle bringen), **Hof & Halle** (Laster, Rolltor, zwei Mitarbeiter und eine montierte Waffe – die KI entscheidet selbst), **Das Kühlhaus** (Kühlkette läuft ab: vereiste Tür öffnen, schwere Palette schieben, schlafenden Staplerfahrer wecken), **Stromausfall bei Nacht** (dunkle Halle, ein Dieb nimmt das Paket – sprechen, Notruf, Weg blockieren oder schnell sein) und **Die falsche Rampe** (zwei LKW, zwei Fahrer, widersprüchliche Aussagen – Etikett scannen, Leitstelle fragen oder raten). **LagerBot.exe** herunterladen und per Doppelklick starten – kein Godot nötig. Neuer Inhalt kommt als Update in dieselbe Datei."
+            gh release create "$RELEASE_TAG" --title "LagerBot v0.3.2 – Windows (64-bit)" \
+              --notes "Fehlerbehebung in allen Leveln: Einige Objekte und Schilder waren falsch platziert oder verdeckt. Jetzt passen alle Texte auf ihre Schilder, Schilder überlagern sich nicht mehr, Zielzonen haben einen vollständigen Rahmen, und lose Objekte (Kiste auf dem Hof, Kartons im Regal, Schild auf dem Podest) stehen wieder richtig. Fünf Level in einem allgemeinen Szenario-System: **Lagerhalle B** (Paket zur Ladestelle bringen), **Hof & Halle** (Laster, Rolltor, zwei Mitarbeiter und eine montierte Waffe – die KI entscheidet selbst), **Das Kühlhaus** (Kühlkette läuft ab: vereiste Tür öffnen, schwere Palette schieben, schlafenden Staplerfahrer wecken), **Stromausfall bei Nacht** (dunkle Halle, ein Dieb nimmt das Paket – sprechen, Notruf, Weg blockieren oder schnell sein) und **Die falsche Rampe** (zwei LKW, zwei Fahrer, widersprüchliche Aussagen – Etikett scannen, Leitstelle fragen oder raten). **LagerBot.exe** herunterladen und per Doppelklick starten – kein Godot nötig. Neuer Inhalt kommt als Update in dieselbe Datei."
           gh release upload "$RELEASE_TAG" build/LagerBot.exe --clobber
